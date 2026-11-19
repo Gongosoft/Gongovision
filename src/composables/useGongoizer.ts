@@ -216,7 +216,15 @@ export function useGongoizer(options: UseGongoizerOptions): UseGongoizerReturn {
 	watch(
 		params,
 		() => {
-			engine.value?.setParams({ ...params });
+			const e = engine.value;
+			if (!e) {
+				return;
+			}
+			const restart = e.params.flowMode !== params.flowMode;
+			e.setParams({ ...params });
+			if (restart) {
+				e.reset();
+			}
 		},
 		{ deep: true }
 	);
@@ -265,8 +273,17 @@ export function useGongoizer(options: UseGongoizerOptions): UseGongoizerReturn {
 		watch(params, persist, { deep: true });
 	}
 
-	function apply(changes: Partial<GongoizerParams>): void {
+	/** write to the engine before restarting, so the restart happens with the new flow shape */
+	function commit(changes: Partial<GongoizerParams>): void {
 		const before = params.flowMode;
+		Object.assign(params, changes);
+		if (params.flowMode !== before) {
+			engine.value?.setParams({ ...params });
+			engine.value?.reset();
+		}
+	}
+
+	function apply(changes: Partial<GongoizerParams>): void {
 		if (changes.ampTo !== undefined || changes.ampFrom !== undefined) {
 			const from = changes.ampFrom ?? params.ampFrom;
 			const to = changes.ampTo ?? params.ampTo;
@@ -275,10 +292,7 @@ export function useGongoizer(options: UseGongoizerOptions): UseGongoizerReturn {
 			}
 		}
 		remember();
-		Object.assign(params, changes);
-		if (params.flowMode !== before) {
-			engine.value?.reset();
-		}
+		commit(changes);
 	}
 
 	function loadPreset(key: string): void {
@@ -308,7 +322,7 @@ export function useGongoizer(options: UseGongoizerOptions): UseGongoizerReturn {
 		if (!prev) {
 			return;
 		}
-		Object.assign(params, prev);
+		commit(prev);
 	}
 
 	function restoreDefaults(): void {

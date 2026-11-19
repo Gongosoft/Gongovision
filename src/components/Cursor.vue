@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { get } from '@vueuse/core';
+import { fairyDustCursor } from 'cursor-effects';
 import { onMounted, onUnmounted, useTemplateRef } from 'vue';
-import { characterCursor, fairyDustCursor } from 'cursor-effects';
 import type { CursorEffectResult } from 'cursor-effects';
 
 const container = useTemplateRef<HTMLDivElement>('container');
@@ -34,7 +34,6 @@ onMounted(() => {
 		return;
 	}
 
-	effects.push(characterCursor({ characters: ['g', 'o', 'n', 'g', 'o'], colors, font: 'Gohu' }));
 	effects.push(
 		fairyDustCursor({
 			colors

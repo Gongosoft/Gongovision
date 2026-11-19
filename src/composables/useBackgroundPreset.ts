@@ -23,7 +23,13 @@ function roll(taken: string[]): UseBackgroundPresetReturn {
 
 	if (randomized) {
 		try {
-			look.params.value = { ...randomize({ ...BASE }), strobe: 0 };
+			const params = randomize({ ...BASE });
+			look.params.value = {
+				...params,
+				strobe: 0,
+				// prevents emitter cutout modes
+				cutoutMode: params.cutoutMode % 2 === 0 ? params.cutoutMode : params.cutoutMode - 1
+			};
 		} catch {
 			/*_*/
 		} finally {

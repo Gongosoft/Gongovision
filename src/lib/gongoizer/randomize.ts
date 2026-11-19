@@ -25,9 +25,6 @@ function rollNumber(def: NumberParamDef, params: GongoizerParams, mode: Randomiz
 	const current = params[def.key];
 
 	if (mode === 'random') {
-		if (def.key === 'flowMode') {
-			return pick([0, 0, 0, 1, 2]);
-		}
 		if (OFF_IS_ZERO.has(def.key) && Math.random() > (EFFECT_ODDS[def.key] ?? 0.3)) {
 			return 0;
 		}
@@ -55,6 +52,12 @@ function rollNumber(def: NumberParamDef, params: GongoizerParams, mode: Randomiz
 function rollList(def: ListParamDef, mode: RandomizeMode): number | undefined {
 	const hi = def.options.length - 1;
 	if (mode === 'random') {
+		if (def.key === 'flowMode') {
+			return pick([0, 0, 0, 1, 2]);
+		}
+		if (OFF_IS_ZERO.has(def.key) && Math.random() > (EFFECT_ODDS[def.key] ?? 0.3)) {
+			return 0;
+		}
 		return OFF_IS_ZERO.has(def.key) ? 1 + Math.floor(Math.random() * hi) : Math.floor(Math.random() * (hi + 1));
 	}
 	if (Math.random() < 0.15) {

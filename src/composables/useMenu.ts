@@ -46,7 +46,7 @@ const MENUS: Record<MenuName, MenuItem[]> = {
 		{ icon: bullhornSVG, label: 'Notifs', title: 'Notifications', to: '/notifications' }
 	],
 	community: [
-		{ icon: discordSVG, label: 'Discord', fill: '#5865f2', href: 'https://discord.gg/yRahnWpyDa' },
+		{ icon: discordSVG, label: 'Discord', fill: '#5865f2', href: '/discord' },
 		{
 			icon: blueskySVG,
 			label: 'Bluesky',

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import '@/styles/scene.css';
 import { useHead } from '@unhead/vue';
-import Blotter from '@/components/Blotter.vue';
+import ShaderText from '@/components/ShaderText.vue';
 import GIGADOOR from '@/assets/images/emotes/7tv/GIGADOOR.avif';
 import { useFavicon, useMediaQuery } from '@vueuse/core';
 
@@ -52,14 +52,14 @@ const isWide = useMediaQuery('(min-width: 985px)');
 
 <template>
 	<div class="scene scene-end">
-		<Blotter
-			v-if="isWide"
-			id="blotter-404"
-			text="PASSWORD, PLEASE."
-			material="channelSplit"
-			font-family="Gohu"
-			:font-size="69"
-			:material-uniforms="{ uOffset: 0.1, uRotation: 135, uApplyBlur: 1, uAnimateNoise: 0.5 }" />
+		<div v-if="isWide" id="blotter-404">
+			<ShaderText
+				text="PASSWORD, PLEASE."
+				effect="split"
+				font-family="Gohu"
+				:font-size="69"
+				:uniforms="{ uOffset: 0.1, uRotation: 135, uApplyBlur: 1, uAnimateNoise: 0.5 }" />
+		</div>
 		<img :src="GIGADOOR" alt="404" title="GIGADOOR" />
 	</div>
 </template>

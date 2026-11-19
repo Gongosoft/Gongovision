@@ -1,7 +1,7 @@
 import { onScopeDispose, ref, toValue, watch } from 'vue';
 import type { MaybeRefOrGetter, Ref } from 'vue';
 
-/** what the Diamond's Blotter header draws instead of LIVE / OFFLINE; null means the default */
+/** what the Diamond's header draws instead of LIVE / OFFLINE; null means the default */
 const title = ref<string | null>(null);
 
 interface UseDiamondHeaderReturn {

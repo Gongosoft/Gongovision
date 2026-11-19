@@ -6,7 +6,7 @@ import type { ComputedRef, MaybeRefOrGetter } from 'vue';
 const GLYPH = 0.6;
 const MIN_SIZE = 11;
 
-/** Blotter draws with 1.5 leading and pads the canvas 16px either side and 8px above and below */
+/** ShaderText draws with 1.5 leading and pads the canvas 16px either side and 8px above and below */
 const PAD_X = 16;
 const PAD_Y = 8;
 
@@ -31,7 +31,7 @@ interface UseDiamondLinesReturn {
 	height: ComputedRef<number>;
 }
 
-/** fits stacked Blotter lines inside Diamond.vue, each is sized for the rhombus width at its own bottom edge */
+/** fits stacked ShaderText lines inside Diamond.vue, each is sized for the rhombus width at its own bottom edge */
 export function useDiamondLines({ lines, maxSizes, target }: UseDiamondLinesOptions): UseDiamondLinesReturn {
 	const { width: targetWidth } = useElementSize(target);
 	const { top: stackTop } = useElementBounding(target);

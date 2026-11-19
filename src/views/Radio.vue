@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import Blotter from '@/components/Blotter.vue';
+import ShaderText from '@/components/ShaderText.vue';
 import RadioPlayer from '@/components/RadioPlayer.vue';
 import RadioHistory from '@/components/RadioHistory.vue';
 import STOPTAPE from '@/assets/images/emotes/7tv/STOPTAPE.avif';
@@ -89,12 +89,15 @@ useSeoMeta({
 		</RadioPlayer>
 
 		<div v-if="!offline && lineTexts.length" ref="lines" class="lines">
-			<Blotter
-				:text="lineTexts"
-				:font-size="lineSizes"
-				:material-uniforms="{ uSpeed: 0.16, uVolatility: 0.01 }"
-				material="liquidDistort"
-				font-family="VCR OSD" />
+			<ShaderText
+				v-for="(line, index) in lineTexts"
+				:key="index"
+				:text="line"
+				effect="liquid"
+				font-family="VCR OSD"
+				:outline="3"
+				:font-size="lineSizes[index] ?? lineSizes.at(-1)"
+				:uniforms="{ uSpeed: 0.16, uVolatility: 0.01 }" />
 		</div>
 	</div>
 
@@ -163,9 +166,10 @@ useSeoMeta({
 
 	/* full column width, so the width the lines are fitted to never depends on what they drew */
 	& .lines {
+		align-items: center;
 		align-self: stretch;
-		filter: drop-shadow(3px 0 0 #000) drop-shadow(-3px 0 0 #000) drop-shadow(0 3px 0 #000)
-			drop-shadow(0 -3px 0 #000);
+		display: flex;
+		flex-direction: column;
 	}
 
 	@media (max-width: 899px) {

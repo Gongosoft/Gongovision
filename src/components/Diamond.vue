@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import '@videojs/html/media/hlsjs-video';
-import Blotter from '@/components/Blotter.vue';
+import ShaderText from '@/components/ShaderText.vue';
 import Background from '@/components/Background.vue';
 import DiamondBorder from '@/components/DiamondBorder.vue';
 import { RouterLink, useRoute } from 'vue-router';
@@ -116,13 +116,14 @@ const blotterScale = computed(() => {
 		ref="header"
 		:class="{ 'blotter-override': blotterHeader.text }"
 		:style="{ '--blotter-scale': blotterScale }">
-		<Blotter
+		<ShaderText
 			v-if="blotterHeader.text || isStreamLive !== null"
 			:text="blotterHeader.text ?? (isStreamLive ? 'LIVE' : 'OFFLINE')"
-			material="liquidDistort"
+			effect="liquid"
 			font-family="VCR OSD"
 			:font-size="blotterHeader.size"
-			:material-uniforms="{ uSpeed: 0.16, uVolatility: 0.02 }" />
+			:outline="3"
+			:uniforms="{ uSpeed: 0.16, uVolatility: 0.02 }" />
 	</div>
 </template>
 
@@ -169,14 +170,13 @@ const blotterScale = computed(() => {
 }
 
 /*
- * bottom-anchored above the menu's top row, with a hard 3px outline: a filter because Blotter draws
- * onto a canvas, and max-content stops the box being squeezed to half the screen width on phones
+ * bottom-anchored above the menu's top row
+ * max-content stops the box being squeezed to half the screen width on phones
  *
  * the canvas is scaled inside this wrapper rather than on it, so the wrapper keeps reporting the
  * canvas' natural size to the scale calculation; measuring its transformed box would feed back
  */
 #blotter-header {
-	filter: drop-shadow(3px 0 0 #000) drop-shadow(-3px 0 0 #000) drop-shadow(0 3px 0 #000) drop-shadow(0 -3px 0 #000);
 	left: 0;
 	margin-inline: auto;
 	pointer-events: none;

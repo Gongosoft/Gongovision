@@ -73,10 +73,9 @@ export default defineConfig({
 			outDir: 'public/emulatorjs'
 		}),
 		fflateZip({
-			inDir: 'src/assets/images/emotes',
+			files: [{ src: 'src/assets/images/emotes', excludedFiles: ['picmin.svg'] }],
 			outDir: 'dist/client',
-			zipName: 'emotes',
-			excludedFiles: ['picmin.svg']
+			zipName: 'emotes'
 		}),
 		glsl(),
 		pwa({

@@ -2,6 +2,108 @@ import type { MaybeRefOrGetter, Ref } from 'vue';
 
 /** Distances are in units of screen height (H), times in seconds. */
 export interface GongoizerParams {
+	// Birth edge
+	/** Wavy instead of straight new stripes. */
+	wobAmp: number;
+	/** Many small wiggles, or a few big swells. */
+	wobScale: number;
+	/** How quickly the swells shift around. */
+	wobRate: number;
+
+	// Colour
+	/** The base colour scheme. */
+	palette: string;
+	/** The colour scheme the morph blends toward. */
+	palette2: string;
+	/** Mixes the two palettes. */
+	morph: number;
+	/** Colours slowly shift back and forth between the two palettes. */
+	morphRate: number;
+	/** Thinner, more frequent colour bands. */
+	palReps: number;
+	/** Rainbow stripes that travel with the flow. */
+	stripeHue: number;
+	/** A rainbow sweep across the screen. */
+	hueSpreadX: number;
+	/** A rainbow sweep down the screen. */
+	hueSpreadY: number;
+	/** Colours cycle around the wheel. */
+	hueSpeed: number;
+	/** Shifts every colour around the wheel. */
+	hueOffset: number;
+	/** Film or video grain. */
+	grain: number;
+
+	// Cutout
+	/** Which shape sits in the middle. */
+	cutout: number;
+	/** Stripes radiate from the shape, flow around it, or both. */
+	cutoutMode: number;
+	/** How big the shape is. */
+	cutoutSize: number;
+	/** Wider or narrower shape. */
+	cutoutStretch: number;
+	/** Tilts the shape. */
+	cutoutRotate: number;
+	/** Moves the shape sideways. */
+	cutoutX: number;
+	/** Moves the shape up or down. */
+	cutoutY: number;
+	/** Softer shape edge. */
+	cutoutSoft: number;
+	/** How far the rings travel before being swept away. */
+	cutoutPush: number;
+	/** Draws the shape filled, to line it up with a site cutout. */
+	cutoutShow: number;
+
+	// Effects (WJ-AVE5 digital effects + analog flavour)
+	/** Flat stepped bands - the AVE5 "paint" effect. */
+	posterize: number;
+	/** Chunky mosaic pixels. */
+	mosaic: number;
+	/** Choppy stepped motion; below ~15 it can just look like lag. */
+	strobe: number;
+	/** Inverts the colours. */
+	negative: number;
+	/** Analog colour bleed. */
+	chroma: number;
+	/** CRT / VHS scanlines and jitter. */
+	scan: number;
+	/** Curved CRT glass. */
+	curve: number;
+	/** Darker corners. */
+	vignette: number;
+	/** Reflects the picture into symmetric patterns. */
+	mirror: number;
+	/** Outlines the bands: positive draws bright lines, negative draws dark ones. */
+	contour: number;
+	/** Heat shimmer. */
+	haze: number;
+	/** Neon glow hugging the bright stripes. */
+	glow: number;
+	/** How far the glow spreads from the stripes. */
+	glowRadius: number;
+	/** A big soft halo of light spilling out. */
+	bloom: number;
+	/** Only the brightest parts glow the higher you go. */
+	glowThreshold: number;
+	/** Makes the glow breathe in and out. */
+	glowPulse: number;
+	/** How fast the glow breathes. */
+	glowPulseRate: number;
+	/** Soft focus. */
+	blur: number;
+	/** Echoes and afterimages of the frames before. */
+	trails: number;
+
+	// Engine
+	/** Lower is softer and faster, higher gives finer detail. */
+	simLines: number;
+	/** Slow motion or fast forward. */
+	timeScale: number;
+	/** Drops the resolution when frames run slow and raises it again when they recover. */
+	adaptive: number;
+
 	// Flow
 	/** Stripes scrolling across, rings expanding outward, or spirals draining into the centre. */
 	flowMode: number;
@@ -20,13 +122,25 @@ export interface GongoizerParams {
 	/** Size of the empty middle in radial modes. */
 	r0: number;
 
-	// Birth edge
-	/** Wavy instead of straight new stripes. */
-	wobAmp: number;
-	/** Many small wiggles, or a few big swells. */
-	wobScale: number;
-	/** How quickly the swells shift around. */
-	wobRate: number;
+	// Reactive (all scaled by `reactive`, 0 = off)
+	/** Master switch for everything below. */
+	reactive: number;
+	/** Drag to smear the stripes. */
+	stir: number;
+	/** How wide an area the drag smears. */
+	stirRadius: number;
+	/** Stripes bend around the cursor: positive pushes them away, negative pulls them in. */
+	magnet: number;
+	/** How wide an area the magnet reaches. */
+	magnetRadius: number;
+	/** Click to blow ripples and bubbles out of the cursor. */
+	burst: number;
+	/** Scroll to blow the whole flow around. */
+	wheel: number;
+	/** Moving the mouse makes everything wilder. */
+	energy: number;
+	/** Pulses with music: the level drives the flow, bass beats drop ripples and kick the hue. */
+	audio: number;
 
 	// Transition (laminar -> turbulent, measured downstream of the birth edge)
 	/** Some wobble even in the calm part. */
@@ -79,120 +193,6 @@ export interface GongoizerParams {
 	vary: number;
 	/** How quickly the look wanders. */
 	varyRate: number;
-
-	// Colour
-	/** The base colour scheme. */
-	palette: string;
-	/** The colour scheme the morph blends toward. */
-	palette2: string;
-	/** Mixes the two palettes. */
-	morph: number;
-	/** Colours slowly shift back and forth between the two palettes. */
-	morphRate: number;
-	/** Thinner, more frequent colour bands. */
-	palReps: number;
-	/** Rainbow stripes that travel with the flow. */
-	stripeHue: number;
-	/** A rainbow sweep across the screen. */
-	hueSpreadX: number;
-	/** A rainbow sweep down the screen. */
-	hueSpreadY: number;
-	/** Colours cycle around the wheel. */
-	hueSpeed: number;
-	/** Shifts every colour around the wheel. */
-	hueOffset: number;
-	/** Film or video grain. */
-	grain: number;
-
-	// Effects (WJ-AVE5 digital effects + analog flavour)
-	/** Flat stepped bands - the AVE5 "paint" effect. */
-	posterize: number;
-	/** Chunky mosaic pixels. */
-	mosaic: number;
-	/** Choppy stepped motion; below ~15 it can just look like lag. */
-	strobe: number;
-	/** Inverts the colours. */
-	negative: number;
-	/** Analog colour bleed. */
-	chroma: number;
-	/** CRT / VHS scanlines and jitter. */
-	scan: number;
-	/** Curved CRT glass. */
-	curve: number;
-	/** Darker corners. */
-	vignette: number;
-	/** Reflects the picture into symmetric patterns. */
-	mirror: number;
-	/** Outlines the bands: positive draws bright lines, negative draws dark ones. */
-	contour: number;
-	/** Heat shimmer. */
-	haze: number;
-	/** Neon glow hugging the bright stripes. */
-	glow: number;
-	/** How far the glow spreads from the stripes. */
-	glowRadius: number;
-	/** A big soft halo of light spilling out. */
-	bloom: number;
-	/** Only the brightest parts glow the higher you go. */
-	glowThreshold: number;
-	/** Makes the glow breathe in and out. */
-	glowPulse: number;
-	/** How fast the glow breathes. */
-	glowPulseRate: number;
-	/** Soft focus. */
-	blur: number;
-	/** Echoes and afterimages of the frames before. */
-	trails: number;
-
-	// Cutout
-	/** Which shape sits in the middle. */
-	cutout: number;
-	/** Stripes radiate from the shape, flow around it, or both. */
-	cutoutMode: number;
-	/** How big the shape is. */
-	cutoutSize: number;
-	/** Wider or narrower shape. */
-	cutoutStretch: number;
-	/** Tilts the shape. */
-	cutoutRotate: number;
-	/** Moves the shape sideways. */
-	cutoutX: number;
-	/** Moves the shape up or down. */
-	cutoutY: number;
-	/** Softer shape edge. */
-	cutoutSoft: number;
-	/** How far the rings travel before being swept away. */
-	cutoutPush: number;
-	/** Draws the shape filled, to line it up with a site cutout. */
-	cutoutShow: number;
-
-	// Reactive (all scaled by `reactive`, 0 = off)
-	/** Master switch for everything below. */
-	reactive: number;
-	/** Drag to smear the stripes. */
-	stir: number;
-	/** How wide an area the drag smears. */
-	stirRadius: number;
-	/** Stripes bend around the cursor: positive pushes them away, negative pulls them in. */
-	magnet: number;
-	/** How wide an area the magnet reaches. */
-	magnetRadius: number;
-	/** Click to blow ripples and bubbles out of the cursor. */
-	burst: number;
-	/** Scroll to blow the whole flow around. */
-	wheel: number;
-	/** Moving the mouse makes everything wilder. */
-	energy: number;
-	/** Pulses with music: the level drives the flow, bass beats drop ripples and kick the hue. */
-	audio: number;
-
-	// Engine
-	/** Lower is softer and faster, higher gives finer detail. */
-	simLines: number;
-	/** Slow motion or fast forward. */
-	timeScale: number;
-	/** Drops the resolution when frames run slow and raises it again when they recover. */
-	adaptive: number;
 }
 
 /** A palette as flat RGB triplets, ready for a LUT texture upload. */

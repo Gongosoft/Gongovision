@@ -32,6 +32,124 @@ const paletteList = (key: 'palette' | 'palette2', label: string, hint: string): 
 
 export const GROUPS: ParamGroup[] = [
 	{
+		name: 'Birth Edge',
+		rows: [
+			num('wobAmp', 'wobble', 0, 1, 0.01, 'Wavy instead of straight new stripes.', [0, 0.5]),
+			num('wobScale', 'wobble scale', 0.1, 8, 0.05, 'Many small wiggles, or a few big swells.', [0.5, 5]),
+			num('wobRate', 'wobble rate', 0, 0.5, 0.005, 'How quickly the swells shift around.', [0.01, 0.15])
+		]
+	},
+	{
+		name: 'Colour',
+		rows: [
+			paletteList('palette', 'palette', 'The base colour scheme.'),
+			paletteList('palette2', 'palette 2', 'The colour scheme the morph blends toward.'),
+			num('hueSpeed', 'hue speed', -10, 10, 0.001, 'Colours cycle around the wheel.', [-2, 2]),
+			num('hueOffset', 'hue offset', 0, 1, 0.005, 'Shifts every colour around the wheel.'),
+			num(
+				'stripeHue',
+				'stripe hue',
+				-0.5,
+				0.5,
+				0.001,
+				'Rainbow stripes that travel with the flow.',
+				[-0.12, 0.12]
+			),
+			num('hueSpreadX', 'hue across', -2, 2, 0.01, 'A rainbow sweep across the screen.', [-0.5, 0.5]),
+			num('hueSpreadY', 'hue down', -2, 2, 0.01, 'A rainbow sweep down the screen.', [-0.5, 0.5]),
+			num('morph', 'morph', 0, 1, 0.01, 'Mixes the two palettes.'),
+			num(
+				'morphRate',
+				'morph rate',
+				0,
+				0.3,
+				0.001,
+				'Colours slowly shift back and forth between the two palettes.',
+				[0, 0.05]
+			),
+			num('palReps', 'palette reps', 1, 6, 1, 'Thinner, more frequent colour bands.', [1, 3]),
+			num('grain', 'grain', 0, 0.2, 0.001, 'Film or video grain.', [0, 0.05])
+		]
+	},
+	{
+		name: 'Cutout',
+		rows: [
+			list('cutout', 'shape', SHAPES, 'Which shape sits in the middle.'),
+			list('cutoutMode', 'influence', CUT_MODES, 'Stripes radiate from the shape, flow around it, or both.'),
+			num('cutoutShow', 'show', 0, 1, 1, 'Draws the shape filled, to line it up with a site cutout.'),
+			num('cutoutSize', 'size', 0.05, 0.8, 0.005, 'How big the shape is.', [0.15, 0.45]),
+			num('cutoutStretch', 'stretch', 0.3, 3, 0.01, 'Wider or narrower shape.', [0.7, 1.6]),
+			num('cutoutRotate', 'rotate', -180, 180, 1, 'Tilts the shape.', [-45, 45]),
+			num('cutoutX', 'offset x', -1, 1, 0.005, 'Moves the shape sideways.', [-0.2, 0.2]),
+			num('cutoutY', 'offset y', -0.5, 0.5, 0.005, 'Moves the shape up or down.', [-0.15, 0.15]),
+			num('cutoutPush', 'push', -3, 6, 0.05, 'How far the rings travel before being swept away.', [0.5, 3]),
+			num('cutoutSoft', 'softness', 0, 0.2, 0.005, 'Softer shape edge.', [0, 0.05])
+		]
+	},
+	{
+		name: 'Effects',
+		rows: [
+			num('glow', 'glow', 0, 2, 0.01, 'Neon glow hugging the bright stripes.', [0.3, 1.2]),
+			num('glowRadius', 'glow radius', 0.25, 4, 0.05, 'How far the glow spreads from the stripes.', [0.6, 2.5]),
+			num('bloom', 'bloom', 0, 2, 0.01, 'A big soft halo of light spilling out.', [0.3, 1]),
+			num(
+				'glowThreshold',
+				'glow threshold',
+				0,
+				0.9,
+				0.01,
+				'Only the brightest parts glow the higher you go.',
+				[0.1, 0.5]
+			),
+			num('glowPulse', 'glow pulse', 0, 1, 0.01, 'Makes the glow breathe in and out.', [0.1, 0.6]),
+			num('glowPulseRate', 'pulse rate', 0.02, 2, 0.01, 'How fast the glow breathes.', [0.1, 0.6]),
+			num('blur', 'blur', 0, 1, 0.01, 'Soft focus.', [0.15, 0.6]),
+			num('trails', 'trails', 0, 0.98, 0.01, 'Echoes and afterimages of the frames before.', [0.6, 0.95]),
+			num(
+				'contour',
+				'contour',
+				-1,
+				1,
+				0.01,
+				'Outlines the bands: positive draws bright lines, negative draws dark ones.',
+				[-1, 1]
+			),
+			num('haze', 'haze', 0, 3, 0.01, 'Heat shimmer.', [0.3, 1.5]),
+			num('posterize', 'paint', 0, 16, 1, 'Flat stepped bands - the AVE5 "paint" effect.', [3, 10]),
+			num('mosaic', 'mosaic', 0, 60, 1, 'Chunky mosaic pixels.', [4, 24]),
+			num(
+				'strobe',
+				'strobe',
+				0,
+				30,
+				0.5,
+				'Choppy stepped motion; below ~15 it can just look like lag.',
+				[15, 30]
+			),
+			num('negative', 'negative', 0, 1, 0.01, 'Inverts the colours.', [1, 1]),
+			num('chroma', 'chroma bleed', 0, 4, 0.01, 'Analog colour bleed.', [0.3, 1.5]),
+			num('scan', 'scanlines', 0, 1, 0.01, 'CRT / VHS scanlines and jitter.', [0.2, 0.8]),
+			num('curve', 'crt curve', 0, 1, 0.01, 'Curved CRT glass.', [0.05, 0.3]),
+			num('vignette', 'vignette', 0, 1.5, 0.01, 'Darker corners.', [0.2, 0.8]),
+			list('mirror', 'mirror', MIRRORS, 'Reflects the picture into symmetric patterns.')
+		]
+	},
+	{
+		name: 'Engine',
+		rows: [
+			num('simLines', 'sim lines', 90, 720, 10, 'Lower is softer and faster, higher gives finer detail.'),
+			num('timeScale', 'time scale', 0, 4, 0.01, 'Slow motion or fast forward.'),
+			num(
+				'adaptive',
+				'auto quality',
+				0,
+				1,
+				1,
+				'Drops the resolution when frames run slow and raises it again when they recover - keeps things fluid on weaker devices.'
+			)
+		]
+	},
+	{
 		name: 'Flow',
 		rows: [
 			list(
@@ -66,11 +184,49 @@ export const GROUPS: ParamGroup[] = [
 		]
 	},
 	{
-		name: 'Birth Edge',
+		name: 'Reactive',
 		rows: [
-			num('wobAmp', 'wobble', 0, 1, 0.01, 'Wavy instead of straight new stripes.', [0, 0.5]),
-			num('wobScale', 'wobble scale', 0.1, 8, 0.05, 'Many small wiggles, or a few big swells.', [0.5, 5]),
-			num('wobRate', 'wobble rate', 0, 0.5, 0.005, 'How quickly the swells shift around.', [0.01, 0.15])
+			list('reactive', 'reactive', ['off', 'on'], 'Master switch for everything below.'),
+			num('stir', 'stir', 0, 3, 0.01, 'Drag to smear the stripes.', [0.3, 1.5]),
+			num('stirRadius', 'stir radius', 0.02, 0.5, 0.005, 'How wide an area the drag smears.', [0.06, 0.2]),
+			num(
+				'magnet',
+				'magnet',
+				-1.5,
+				1.5,
+				0.01,
+				'Stripes bend around the cursor: positive pushes them away, negative pulls them in.',
+				[-0.5, 0.6]
+			),
+			num(
+				'magnetRadius',
+				'magnet radius',
+				0.02,
+				0.5,
+				0.005,
+				'How wide an area the magnet reaches.',
+				[0.08, 0.22]
+			),
+			num(
+				'burst',
+				'click ripple',
+				0,
+				3,
+				0.01,
+				'Click to blow ripples and bubbles out of the cursor.',
+				[0.4, 1.5]
+			),
+			num('wheel', 'wheel wind', 0, 3, 0.01, 'Scroll to blow the whole flow around.', [0.5, 1.5]),
+			num('energy', 'energy', 0, 3, 0.01, 'Moving the mouse makes everything wilder.', [0, 1]),
+			num(
+				'audio',
+				'audio',
+				0,
+				3,
+				0.01,
+				'Pulses with music: the level drives the flow, bass beats drop ripples and kick the hue (needs mic or desktop audio).',
+				[0.5, 1.5]
+			)
 		]
 	},
 	{
@@ -133,162 +289,6 @@ export const GROUPS: ParamGroup[] = [
 		rows: [
 			num('vary', 'amount', 0, 2, 0.01, 'The look keeps wandering instead of settling.', [0, 1.5]),
 			num('varyRate', 'rate', 0, 5, 0.05, 'How quickly the look wanders.', [0.3, 2])
-		]
-	},
-	{
-		name: 'Colour',
-		rows: [
-			paletteList('palette', 'palette', 'The base colour scheme.'),
-			paletteList('palette2', 'palette 2', 'The colour scheme the morph blends toward.'),
-			num('hueSpeed', 'hue speed', -10, 10, 0.001, 'Colours cycle around the wheel.', [-2, 2]),
-			num('hueOffset', 'hue offset', 0, 1, 0.005, 'Shifts every colour around the wheel.'),
-			num(
-				'stripeHue',
-				'stripe hue',
-				-0.5,
-				0.5,
-				0.001,
-				'Rainbow stripes that travel with the flow.',
-				[-0.12, 0.12]
-			),
-			num('hueSpreadX', 'hue across', -2, 2, 0.01, 'A rainbow sweep across the screen.', [-0.5, 0.5]),
-			num('hueSpreadY', 'hue down', -2, 2, 0.01, 'A rainbow sweep down the screen.', [-0.5, 0.5]),
-			num('morph', 'morph', 0, 1, 0.01, 'Mixes the two palettes.'),
-			num(
-				'morphRate',
-				'morph rate',
-				0,
-				0.3,
-				0.001,
-				'Colours slowly shift back and forth between the two palettes.',
-				[0, 0.05]
-			),
-			num('palReps', 'palette reps', 1, 6, 1, 'Thinner, more frequent colour bands.', [1, 3]),
-			num('grain', 'grain', 0, 0.2, 0.001, 'Film or video grain.', [0, 0.05])
-		]
-	},
-	{
-		name: 'Effects',
-		rows: [
-			num('glow', 'glow', 0, 2, 0.01, 'Neon glow hugging the bright stripes.', [0.3, 1.2]),
-			num('glowRadius', 'glow radius', 0.25, 4, 0.05, 'How far the glow spreads from the stripes.', [0.6, 2.5]),
-			num('bloom', 'bloom', 0, 2, 0.01, 'A big soft halo of light spilling out.', [0.3, 1]),
-			num(
-				'glowThreshold',
-				'glow threshold',
-				0,
-				0.9,
-				0.01,
-				'Only the brightest parts glow the higher you go.',
-				[0.1, 0.5]
-			),
-			num('glowPulse', 'glow pulse', 0, 1, 0.01, 'Makes the glow breathe in and out.', [0.1, 0.6]),
-			num('glowPulseRate', 'pulse rate', 0.02, 2, 0.01, 'How fast the glow breathes.', [0.1, 0.6]),
-			num('blur', 'blur', 0, 1, 0.01, 'Soft focus.', [0.15, 0.6]),
-			num('trails', 'trails', 0, 0.98, 0.01, 'Echoes and afterimages of the frames before.', [0.6, 0.95]),
-			num(
-				'contour',
-				'contour',
-				-1,
-				1,
-				0.01,
-				'Outlines the bands: positive draws bright lines, negative draws dark ones.',
-				[-1, 1]
-			),
-			num('haze', 'haze', 0, 3, 0.01, 'Heat shimmer.', [0.3, 1.5]),
-			num('posterize', 'paint', 0, 16, 1, 'Flat stepped bands - the AVE5 "paint" effect.', [3, 10]),
-			num('mosaic', 'mosaic', 0, 60, 1, 'Chunky mosaic pixels.', [4, 24]),
-			num(
-				'strobe',
-				'strobe',
-				0,
-				30,
-				0.5,
-				'Choppy stepped motion; below ~15 it can just look like lag.',
-				[15, 30]
-			),
-			num('negative', 'negative', 0, 1, 0.01, 'Inverts the colours.', [1, 1]),
-			num('chroma', 'chroma bleed', 0, 4, 0.01, 'Analog colour bleed.', [0.3, 1.5]),
-			num('scan', 'scanlines', 0, 1, 0.01, 'CRT / VHS scanlines and jitter.', [0.2, 0.8]),
-			num('curve', 'crt curve', 0, 1, 0.01, 'Curved CRT glass.', [0.05, 0.3]),
-			num('vignette', 'vignette', 0, 1.5, 0.01, 'Darker corners.', [0.2, 0.8]),
-			list('mirror', 'mirror', MIRRORS, 'Reflects the picture into symmetric patterns.')
-		]
-	},
-	{
-		name: 'Cutout',
-		rows: [
-			list('cutout', 'shape', SHAPES, 'Which shape sits in the middle.'),
-			list('cutoutMode', 'influence', CUT_MODES, 'Stripes radiate from the shape, flow around it, or both.'),
-			num('cutoutShow', 'show', 0, 1, 1, 'Draws the shape filled, to line it up with a site cutout.'),
-			num('cutoutSize', 'size', 0.05, 0.8, 0.005, 'How big the shape is.', [0.15, 0.45]),
-			num('cutoutStretch', 'stretch', 0.3, 3, 0.01, 'Wider or narrower shape.', [0.7, 1.6]),
-			num('cutoutRotate', 'rotate', -180, 180, 1, 'Tilts the shape.', [-45, 45]),
-			num('cutoutX', 'offset x', -1, 1, 0.005, 'Moves the shape sideways.', [-0.2, 0.2]),
-			num('cutoutY', 'offset y', -0.5, 0.5, 0.005, 'Moves the shape up or down.', [-0.15, 0.15]),
-			num('cutoutPush', 'push', -3, 6, 0.05, 'How far the rings travel before being swept away.', [0.5, 3]),
-			num('cutoutSoft', 'softness', 0, 0.2, 0.005, 'Softer shape edge.', [0, 0.05])
-		]
-	},
-	{
-		name: 'Reactive',
-		rows: [
-			list('reactive', 'reactive', ['off', 'on'], 'Master switch for everything below.'),
-			num('stir', 'stir', 0, 3, 0.01, 'Drag to smear the stripes.', [0.3, 1.5]),
-			num('stirRadius', 'stir radius', 0.02, 0.5, 0.005, 'How wide an area the drag smears.', [0.06, 0.2]),
-			num(
-				'magnet',
-				'magnet',
-				-1.5,
-				1.5,
-				0.01,
-				'Stripes bend around the cursor: positive pushes them away, negative pulls them in.',
-				[-0.5, 0.6]
-			),
-			num(
-				'magnetRadius',
-				'magnet radius',
-				0.02,
-				0.5,
-				0.005,
-				'How wide an area the magnet reaches.',
-				[0.08, 0.22]
-			),
-			num(
-				'burst',
-				'click ripple',
-				0,
-				3,
-				0.01,
-				'Click to blow ripples and bubbles out of the cursor.',
-				[0.4, 1.5]
-			),
-			num('wheel', 'wheel wind', 0, 3, 0.01, 'Scroll to blow the whole flow around.', [0.5, 1.5]),
-			num('energy', 'energy', 0, 3, 0.01, 'Moving the mouse makes everything wilder.', [0, 1]),
-			num(
-				'audio',
-				'audio',
-				0,
-				3,
-				0.01,
-				'Pulses with music: the level drives the flow, bass beats drop ripples and kick the hue (needs mic or desktop audio).',
-				[0.5, 1.5]
-			)
-		]
-	},
-	{
-		name: 'Engine',
-		rows: [
-			num('simLines', 'sim lines', 90, 720, 10, 'Lower is softer and faster, higher gives finer detail.'),
-			num('timeScale', 'time scale', 0, 4, 0.01, 'Slow motion or fast forward.'),
-			num(
-				'adaptive',
-				'auto quality',
-				0,
-				1,
-				1,
-				'Drops the resolution when frames run slow and raises it again when they recover - keeps things fluid on weaker devices.'
-			)
 		]
 	}
 ];

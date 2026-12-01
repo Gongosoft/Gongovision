@@ -79,7 +79,9 @@ export default {
 		switch (pathname) {
 			case '/stream/info': {
 				const [owncast, angelthump] = await Promise.all([getOwncastStreamInfo(), getAngelThumpStreamInfo()]);
-				return Response.json({ owncast, angelthump } satisfies StreamInfoResponse);
+				return Response.json({ owncast, angelthump } satisfies StreamInfoResponse, {
+					headers: { 'Cache-Control': 'public, max-age=30' }
+				});
 			}
 			case '/stream/m3u': {
 				const { origin } = new URL(request.url);

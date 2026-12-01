@@ -35,7 +35,7 @@
 		"@tweakpane/plugin-essentials": "^0.2.1",
 		"@twurple/auth": "^8.2.0",
 		"@twurple/chat": "^8.2.0",
-		"@unhead/vue": "^3.4.3",
+		"@unhead/vue": "^3.5.4",
 		"@videojs/hlsjs-video": "10.2.0",
 		"@videojs/html": "10.2.0",
 		"@vueuse/core": "^15.0.0",

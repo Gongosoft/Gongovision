@@ -2,15 +2,17 @@ import agents from 'agents/vite';
 import glsl from 'vite-plugin-glsl';
 import vue from '@vitejs/plugin-vue';
 import unfonts from 'unplugin-fonts/vite';
+import oxfmtConfig from './oxfmt.config.ts';
+import oxlintConfig from './oxlint.config.ts';
 import fflateZip from 'vite-plugin-fflate-zip';
 import vueDevTools from 'vite-plugin-vue-devtools';
 import emulatorJS from './src/scripts/buildEmulatorJS.ts';
 import { resolve } from 'path';
-import { defineConfig } from 'vite';
 import { fileURLToPath, URL } from 'url';
 import { VitePWA as pwa } from 'vite-plugin-pwa';
 import { Unhead as unhead } from '@unhead/vue/vite';
 import { cloudflare } from '@cloudflare/vite-plugin';
+import { defineConfig, lazyPlugins } from 'vite-plus';
 import { cloudflareRedirect } from 'vite-plugin-cloudflare-redirect';
 import type { CustomFontFace } from 'unplugin-fonts/types';
 
@@ -58,7 +60,9 @@ export default defineConfig({
 		}),
 		TWITCH_CHANNEL: JSON.stringify('fakesphynx')
 	},
-	plugins: [
+	fmt: oxfmtConfig,
+	lint: oxlintConfig,
+	plugins: lazyPlugins(() => [
 		agents(),
 		cloudflare({
 			// remoteBindings: false
@@ -374,7 +378,7 @@ export default defineConfig({
 			}
 		}),
 		vueDevTools()
-	],
+	]),
 	preview: {
 		allowedHosts: ['.trycloudflare.com']
 	},
@@ -383,5 +387,9 @@ export default defineConfig({
 			'@': fileURLToPath(new URL('src', import.meta.url)),
 			'@osmo': resolve(ᱻ, 'src/assets/images/osmo')
 		}
+	},
+	staged: {
+		'*': 'vp fmt --no-error-on-unmatched-pattern',
+		'*.{js,ts,vue}': 'vp lint --no-error-on-unmatched-pattern'
 	}
 });

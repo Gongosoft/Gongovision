@@ -1,7 +1,7 @@
-import { defineConfig } from 'oxlint';
+import type { OxlintConfig } from 'vite-plus/lint';
 
 // https://oxc.rs/docs/guide/usage/linter/config-file-reference.html
-export default defineConfig({
+export default {
 	categories: {
 		correctness: 'warn',
 		perf: 'warn',
@@ -14,6 +14,7 @@ export default defineConfig({
 		vue: true
 	},
 	ignorePatterns: ['**/*.js', '**/*.jsx', '**/*.mjs', '/public/'],
+	jsPlugins: [{ name: 'vite-plus', specifier: 'vite-plus/oxlint-plugin' }],
 	options: {
 		maxWarnings: 42,
 		typeAware: true,
@@ -25,12 +26,6 @@ export default defineConfig({
 			rules: {
 				'import/no-nodejs-modules': 'off',
 				'unicorn/import-style': 'off'
-			}
-		},
-		{
-			files: ['ox*.config.ts'],
-			rules: {
-				'eslint/sort-keys': 'warn'
 			}
 		},
 		{
@@ -116,6 +111,7 @@ export default defineConfig({
 		'eslint/no-ternary': 'off',
 		'eslint/no-undefined': 'off',
 		'eslint/no-void': 'off',
+		'eslint/one-var': 'off',
 		'eslint/sort-imports': ['warn', { ignoreCase: true, ignoreDeclarationSort: true }],
 		'eslint/sort-keys': 'off',
 		'import/exports-last': 'off',
@@ -135,6 +131,7 @@ export default defineConfig({
 		'unicorn/number-literal-case': 'off',
 		'unicorn/prefer-global-this': 'off',
 		'unicorn/prefer-node-protocol': 'off',
+		'vite-plus/prefer-vite-plus-imports': 'error',
 		'vue/max-props': 'off'
 	}
-});
+} satisfies OxlintConfig;

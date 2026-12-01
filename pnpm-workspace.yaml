@@ -1,0 +1,14 @@
+allowBuilds:
+    '@heybrostudio/utils': false
+    core-js-pure: false
+    esbuild: true
+    vite-plugin-fflate-zip: false
+    workerd: true
+catalog:
+    vite: npm:@voidzero-dev/vite-plus-core@8.3.8001
+    vite-plus: 1.8.0
+overrides:
+    vite@*: 'catalog:'
+permissions:
+    '@unhead/vue':
+        skills: false

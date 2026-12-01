@@ -31,11 +31,12 @@
 
 ```bash
 git clone https://github.com/Gongosoft/Gongovision.git && cd Gongovision
-bun install
-bun typegen
+vp install
+vp run typegen
+vp exec wrangler d1 execute gongo --file src/server/schema.sql
 cp .dev.vars.example .dev.vars
 sed -ie 's/\/\/ remoteBindings/remoteBindings/g' vite.config.ts
-bun dev
+vp run dev
 ```
 
 <div align='center'>

@@ -132,8 +132,8 @@ binding = 'BROWSER'
 
 [[previews.d1_databases]]
 binding = 'DB'
-database_name = 'gongo'
-database_id = '5f785c53-efe0-409f-b9ce-73b5a4493370'
+database_name = 'gongo-previews'
+database_id = 'ef08a416-a4d6-47ed-8acc-c4d721fc32a8'
 
 [previews.durable_objects]
 bindings = [

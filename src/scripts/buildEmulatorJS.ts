@@ -1,6 +1,6 @@
 import { resolve } from 'path';
 import { transform } from 'lightningcss';
-import { minifySync } from 'rolldown/utils';
+import { minifySync } from 'vite/rolldown/utils';
 import { mkdirSync, readFileSync, writeFileSync } from 'fs';
 import type { Plugin } from 'vite';
 

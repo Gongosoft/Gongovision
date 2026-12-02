@@ -1,5 +1,5 @@
-import { clamp } from '@vueuse/shared';
 import { computed, ref } from 'vue';
+import { clamp } from '@vueuse/shared';
 import { get, useLocalStorage, useMediaQuery, useWindowSize } from '@vueuse/core';
 import type { ComputedRef, InjectionKey, Ref, StyleValue } from 'vue';
 

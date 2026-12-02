@@ -6,7 +6,7 @@
 	<InputEncoding>UTF-8</InputEncoding>
 	<Language>en-us</Language>
 	<Query role='example' searchTerms='( ͡° ͜ʖ ͡°)' />
-	<ShortName>Sphynx Bluesky</ShortName>
+	<ShortName>Gongle Search</ShortName>
 	<Url type="application/opensearchdescription+xml" rel="self" template="https://gongo.bergbok.workers.dev/opensearch.xml" />
 	<Url type="application/x-suggestions+json" template="https://www.startpage.com/osuggestions?q={searchTerms}" />
 	<Url type="text/html" template="https://bsky.app/search?author=greatsphynx.bsky.social&amp;q={searchTerms}" />

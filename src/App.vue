@@ -91,7 +91,7 @@ useHead({
 		{
 			rel: 'search',
 			type: 'application/opensearchdescription+xml',
-			title: 'Sphynx Bluesky',
+			title: 'Gongle Search',
 			href: '/opensearch.xml'
 		},
 		{

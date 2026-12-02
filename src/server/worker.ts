@@ -48,9 +48,8 @@ export default {
 			return env.EMOTEWALL.getByName('singleton').fetch(request);
 		}
 
-		if (pathname.startsWith('/notification/')) {
-			const doID = env.CALLOFTHEGONGO.idFromName('singleton');
-			return env.CALLOFTHEGONGO.get(doID).fetch(request);
+		if (pathname.startsWith('/notification/') || pathname === '/stream/status') {
+			return env.CALLOFTHEGONGO.getByName('singleton').fetch(request);
 		}
 
 		if (pathname === '/osmo') {

@@ -6,6 +6,12 @@ export interface StreamInfoResponse {
 	angelthump: AngelThumpStreamResponse | null;
 }
 
+export interface StreamStatusResponse {
+	live: boolean;
+	angelthump: boolean | null;
+	owncast: boolean | null;
+}
+
 export type StreamSource = 'owncast' | 'angelthump';
 
 export type StreamStatus = 'online' | 'offline';

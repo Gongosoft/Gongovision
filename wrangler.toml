@@ -23,6 +23,7 @@ run_worker_first = [
 	'/stream/m3u',
 	'/stream/m3u8*',
 	'/stream/rss',
+	'/stream/status',
 	'/stream/xmltv',
 	'/vods/list',
 	'/.well-known/did.json',

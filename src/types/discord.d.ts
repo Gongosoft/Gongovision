@@ -3,6 +3,13 @@ export interface DiscordRetryPayload {
 	webhookId: number;
 	/** the original detection time */
 	occurredAt: number;
-	/** wait in seconds provided by Discord's 429 response */
-	delay: number;
+}
+
+export interface DiscordDelivery {
+	ok: boolean;
+	/** webhook was deleted or otherwise invalidated */
+	dead: boolean;
+	/** seconds to wait before retrying, `null` when a retry would not help */
+	retryIn: number | null;
+	reason: string | null;
 }

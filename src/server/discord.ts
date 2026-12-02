@@ -1,21 +1,21 @@
 import avatar_url from '@/assets/images/emotes/7tv/Gongor.avif?no-inline';
 import { env } from 'cloudflare:workers';
-import type { DiscordRetryPayload } from '@/types/discord.d.ts';
-import type { APIEmbed, RESTPostAPIWebhookWithTokenJSONBody } from 'discord-api-types/v10';
+import type { Notifications } from '@/server/notifications.ts';
+import type { SubscriptionResult } from '@/types/notification.d.ts';
+import type { DiscordDelivery, DiscordRetryPayload } from '@/types/discord.d.ts';
+import type { APIEmbed, RESTPostAPIWebhookWithTokenJSONBody, RESTRateLimit } from 'discord-api-types/v10';
 
 const WEBHOOK_REGEX =
 	/^https:\/\/(?:canary\.|ptb\.)?discord(?:app)?\.com\/api\/webhooks\/(?<id>\d{17,20})\/(?<token>[A-Za-z0-9._-]{50,120})\/?$/;
 
-const REQUEST_TIMEOUT = 5000;
+const DEAD_STATUSES = new Set([401, 404, 410]);
 const DEFAULT_RETRY_SECONDS = 60;
 const MAX_RETRY_SECONDS = 900;
 const MAX_WEBHOOKS = 100;
+const REQUEST_TIMEOUT = 5000;
 
 /** #fffc3f as a Discord embed colour */
 const LIVE_COLOR = 16_776_255;
-
-/** 401 = token regenerated, 404/410 = webhook deleted */
-const GONE_STATUSES = new Set([401, 404, 410]);
 
 const COLUMNS = 'id, url, created_at AS createdAt, last_sent_at AS lastSentAt, last_error AS lastError';
 
@@ -33,11 +33,6 @@ interface SendResult {
 	status: number | null;
 	/** seconds Discord asked us to wait (429 only) */
 	retryAfter: number | null;
-}
-
-interface DiscordResult {
-	ok: boolean;
-	message: string;
 }
 
 function message(embed: APIEmbed): RESTPostAPIWebhookWithTokenJSONBody {
@@ -80,7 +75,7 @@ function parseWebhookUrl(raw: string): string | null {
 /** Discord puts a float `retry_after` in the 429 body; the standard header is the fallback */
 async function retryAfterSeconds(response: Response): Promise<number | null> {
 	try {
-		const { retry_after: seconds } = await response.json<{ retry_after?: number }>();
+		const { retry_after: seconds } = await response.json<RESTRateLimit>();
 		if (typeof seconds === 'number') {
 			return seconds;
 		}
@@ -129,6 +124,27 @@ function failureReason(result: SendResult): string {
 	return result.status === null ? 'network error' : `HTTP ${result.status}`;
 }
 
+async function deliver(url: string, body: RESTPostAPIWebhookWithTokenJSONBody): Promise<DiscordDelivery> {
+	const result = await send(url, body);
+	if (result.ok) {
+		return { ok: true, dead: false, retryIn: null, reason: null };
+	}
+
+	const dead = result.status !== null && DEAD_STATUSES.has(result.status);
+	const reason = failureReason(result);
+	console.warn('Discord webhook delivery failed:', reason);
+
+	return { ok: false, dead, retryIn: dead ? null : retryDelay(result), reason };
+}
+
+async function testWebhook(url: string): Promise<DiscordDelivery> {
+	return deliver(url, confirmationMessage());
+}
+
+async function notifyWebhook(url: string, occurredAt: number): Promise<DiscordDelivery> {
+	return deliver(url, liveMessage(occurredAt));
+}
+
 async function findWebhookByID(id: number): Promise<DiscordWebhookRecord | null> {
 	return env.DB.prepare(`SELECT ${COLUMNS} FROM discord_webhooks WHERE id = ?`)
 		.bind(id)
@@ -148,44 +164,34 @@ async function removeWebhook(id: number): Promise<void> {
 	await env.DB.prepare('DELETE FROM discord_webhooks WHERE id = ?').bind(id).run();
 }
 
-async function markSent(id: number): Promise<void> {
-	await env.DB.prepare('UPDATE discord_webhooks SET last_sent_at = ?, last_error = NULL WHERE id = ?')
-		.bind(Date.now(), id)
+async function recordOutcome(webhook: DiscordWebhookRecord, delivery: DiscordDelivery): Promise<void> {
+	if (delivery.ok) {
+		await env.DB.prepare('UPDATE discord_webhooks SET last_sent_at = ?, last_error = NULL WHERE id = ?')
+			.bind(Date.now(), webhook.id)
+			.run();
+		return;
+	}
+
+	await env.DB.prepare('UPDATE discord_webhooks SET last_error = ? WHERE id = ?')
+		.bind(delivery.reason, webhook.id)
 		.run();
-}
 
-async function markFailed(id: number, reason: string): Promise<void> {
-	await env.DB.prepare('UPDATE discord_webhooks SET last_error = ? WHERE id = ?').bind(reason, id).run();
-}
-
-async function recordOutcome(webhook: DiscordWebhookRecord, result: SendResult): Promise<number | null> {
-	if (result.ok) {
-		await markSent(webhook.id);
-		return null;
-	}
-
-	await markFailed(webhook.id, failureReason(result));
-
-	if (result.status !== null && GONE_STATUSES.has(result.status)) {
+	if (delivery.dead) {
 		await removeWebhook(webhook.id);
-		return null;
 	}
-
-	return retryDelay(result);
 }
 
-export async function countDiscordWebhooks(): Promise<number> {
+async function countSubscriptions(): Promise<number> {
 	const row = await env.DB.prepare('SELECT COUNT(*) AS total FROM discord_webhooks').first<{ total: number }>();
 	return row?.total ?? 0;
 }
 
-export async function registerDiscordWebhook(raw: string): Promise<DiscordResult> {
+async function addSubscription(raw: string): Promise<SubscriptionResult> {
 	const url = parseWebhookUrl(raw);
 	if (!url) {
 		return { ok: false, message: 'invalid Discord webhook URL' };
 	}
-
-	if ((await countDiscordWebhooks()) >= MAX_WEBHOOKS) {
+	if ((await countSubscriptions()) >= MAX_WEBHOOKS) {
 		return { ok: false, message: 'too many Discord webhooks subscribed, try again later' };
 	}
 
@@ -194,48 +200,61 @@ export async function registerDiscordWebhook(raw: string): Promise<DiscordResult
 		return { ok: true, message: 'this webhook is already subscribed' };
 	}
 
-	const test = await send(inserted.url, confirmationMessage());
+	const test = await testWebhook(inserted.url);
 	if (!test.ok) {
 		await removeWebhook(inserted.id);
-
 		return {
 			ok: false,
-			message:
-				test.status !== null && GONE_STATUSES.has(test.status)
-					? 'Discord did not recognise that webhook'
-					: `Discord rejected the test message (${failureReason(test)})`
+			message: test.dead
+				? 'Discord did not recognise that webhook'
+				: `Discord rejected the test message (${test.reason})`
 		};
 	}
 
 	return { ok: true, message: 'Discord webhook registered!' };
 }
 
-async function attemptDelivery(
-	webhook: DiscordWebhookRecord,
-	payload: RESTPostAPIWebhookWithTokenJSONBody,
-	occurredAt: number
-): Promise<DiscordRetryPayload | null> {
-	const delay = await recordOutcome(webhook, await send(webhook.url, payload));
-
-	return delay === null ? null : { webhookId: webhook.id, occurredAt, delay };
-}
-
-export async function deliverLiveNotification(occurredAt: number): Promise<DiscordRetryPayload[]> {
-	const { results } = await env.DB.prepare(
+async function sendNotifications(agent: Notifications): Promise<void> {
+	const occurredAt = Date.now();
+	const { results: webhooks } = await env.DB.prepare(
 		`SELECT ${COLUMNS} FROM discord_webhooks ORDER BY id ASC`
 	).all<DiscordWebhookRecord>();
 
-	const payload = liveMessage(occurredAt);
-	const retries = await Promise.all(results.map(async (webhook) => attemptDelivery(webhook, payload, occurredAt)));
+	const results = await Promise.all(
+		webhooks.map(async (webhook) => {
+			const delivery = await notifyWebhook(webhook.url, occurredAt);
+			await recordOutcome(webhook, delivery);
+			return { webhookId: webhook.id, retryIn: delivery.retryIn };
+		})
+	);
 
-	return retries.filter((retry) => retry !== null);
+	try {
+		await Promise.all(
+			results.map(async ({ webhookId, retryIn }) => {
+				if (retryIn !== null) {
+					await agent.schedule(
+						retryIn,
+						'retryDiscordNotification',
+						{ webhookId, occurredAt } satisfies DiscordRetryPayload,
+						{ idempotent: true }
+					);
+				}
+			})
+		);
+	} catch (error) {
+		console.error('Discord sendNotifications failed to schedule retries:', error);
+	}
 }
 
-export async function retryDiscordWebhook(retry: DiscordRetryPayload): Promise<void> {
-	const webhook = await findWebhookByID(retry.webhookId);
-	if (!webhook) {
+async function retryNotification(agent: Notifications, retry: DiscordRetryPayload): Promise<void> {
+	if (!agent.state.live) {
 		return;
 	}
 
-	await recordOutcome(webhook, await send(webhook.url, liveMessage(retry.occurredAt)));
+	const webhook = await findWebhookByID(retry.webhookId);
+	if (webhook) {
+		await recordOutcome(webhook, await notifyWebhook(webhook.url, retry.occurredAt));
+	}
 }
+
+export const discordChannel = { addSubscription, countSubscriptions, sendNotifications, retryNotification };

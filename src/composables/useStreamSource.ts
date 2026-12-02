@@ -4,8 +4,8 @@ import { get, useIntervalFn, useLocalStorage, useWebSocket } from '@vueuse/core'
 import type { ComputedRef, Ref } from 'vue';
 import type { RemovableRef } from '@vueuse/core';
 import type { Region } from '@/types/angelthump.d.ts';
-import type { StreamSource } from '@/types/stream.d.ts';
 import type { OwncastStatus } from '@/types/owncast.d.ts';
+import type { StreamSource, StreamStatusResponse } from '@/types/stream.d.ts';
 
 export const REGIONS = {
 	auto: { label: 'Auto' },
@@ -76,10 +76,10 @@ const isStreamLive = computed<boolean | null>(() => {
 const { pause: pausePolling, resume: resumePolling } = useIntervalFn(
 	async () => {
 		try {
-			const res = await fetch('/notification/live');
+			const res = await fetch('/stream/status');
 			if (res.ok) {
-				const data: { angelthump?: boolean | null } = await res.json();
-				angelthumpPollLive.value = data.angelthump ?? null;
+				const data: StreamStatusResponse = await res.json();
+				angelthumpPollLive.value = data.angelthump;
 			}
 		} catch {
 			/*_*/

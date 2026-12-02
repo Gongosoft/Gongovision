@@ -11,7 +11,7 @@ export interface LiveBroadcastMessage {
 	timestamp: number;
 }
 
-export interface RetryPayload {
+export interface PushRetryPayload {
 	endpoint: string;
 	payload: NotificationPayload;
 }
@@ -28,9 +28,14 @@ export interface EmailSubscription {
 	confirmed: boolean;
 }
 
+export interface SubscriptionResult {
+	ok: boolean;
+	message: string;
+}
+
 export interface NotificationState {
-	subscriptions: PushSubscription[];
-	emailSubs: EmailSubscription[];
-	isLive: boolean;
+	live: boolean;
 	lastEmailsSentAt: number;
+	pushSubscriptions: PushSubscription[];
+	emailSubscriptions: EmailSubscription[];
 }

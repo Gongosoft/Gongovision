@@ -1,6 +1,6 @@
 /** a notification message awaiting its one retry */
 export interface DiscordRetryPayload {
-	webhookId: number;
+	url: string;
 	/** the original detection time */
 	occurredAt: number;
 }

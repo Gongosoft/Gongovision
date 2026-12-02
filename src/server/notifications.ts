@@ -31,6 +31,7 @@ export class Notifications extends Agent<Env, NotificationState> {
 	public override initialState: NotificationState = {
 		live: false,
 		lastEmailsSentAt: 0,
+		discordWebhooks: [],
 		pushSubscriptions: [],
 		emailSubscriptions: []
 	};
@@ -183,7 +184,7 @@ export class Notifications extends Agent<Env, NotificationState> {
 
 		if (request.method === 'POST' && path.endsWith('/discord/subscribe')) {
 			const { webhook } = await request.json<{ webhook?: string }>();
-			const result = await discordChannel.addSubscription(webhook ?? '');
+			const result = await discordChannel.addSubscription(this, webhook ?? '');
 			return Response.json(result, { status: result.ok ? 200 : 400 });
 		}
 
@@ -218,7 +219,7 @@ export class Notifications extends Agent<Env, NotificationState> {
 		}
 
 		if (request.method === 'GET' && path.endsWith('/stats')) {
-			return Response.json(await this.getStats());
+			return Response.json(this.getStats());
 		}
 
 		if (request.method === 'GET' && path === '/stream/status') {
@@ -253,21 +254,16 @@ export class Notifications extends Agent<Env, NotificationState> {
 	}
 
 	@callable()
-	public async getStats(): Promise<{
+	public getStats(): {
 		lastEmailsSentAt: number;
 		discordWebhooks: number;
 		emailSubscriptions: number;
 		emailConfirmed: number;
 		pushSubscriptions: number;
-	}> {
-		const discordWebhooks = await discordChannel.countSubscriptions().catch((error: unknown) => {
-			console.error('countSubscriptions failed:', error);
-			return 0;
-		});
-
+	} {
 		return {
 			lastEmailsSentAt: this.state.lastEmailsSentAt,
-			discordWebhooks,
+			discordWebhooks: this.state.discordWebhooks.length,
 			emailSubscriptions: this.state.emailSubscriptions.length,
 			emailConfirmed: this.state.emailSubscriptions.filter((s) => s.confirmed).length,
 			pushSubscriptions: this.state.pushSubscriptions.length

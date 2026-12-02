@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { formatTimestamp } from '@/utils/format.ts';
 import { computed, onScopeDispose, ref, shallowRef, watch } from 'vue';
 import type { LiveStreamPlayerElement } from '@/components/videojs/player.ts';
 
@@ -11,6 +12,7 @@ type Store = LiveStreamPlayerElement['store'];
 const state = shallowRef<Pick<Store, 'buffered' | 'currentTime' | 'seekable'> | null>(null);
 const slider = ref<HTMLElement | null>(null);
 const pointer = ref<number | null>(null);
+const hover = ref<number | null>(null);
 
 let unsubscribe: (() => void) | undefined = undefined;
 
@@ -56,6 +58,13 @@ const buffer = computed(() => {
 
 const behind = computed(() => (range.value ? Math.max(0, range.value.end - (state.value?.currentTime ?? 0)) : 0));
 
+const preview = computed(() => pointer.value ?? hover.value);
+
+const previewLabel = computed(() => {
+	const r = range.value;
+	return r && preview.value !== null ? `-${formatTimestamp((1 - preview.value) * (r.end - r.start))}` : '';
+});
+
 function fractionAt(event: PointerEvent): number {
 	const rect = slider.value!.getBoundingClientRect();
 	return Math.min(1, Math.max(0, (event.clientX - rect.left) / rect.width));
@@ -77,8 +86,9 @@ function onPointerDown(event: PointerEvent): void {
 }
 
 function onPointerMove(event: PointerEvent): void {
+	hover.value = fractionAt(event);
 	if (pointer.value !== null) {
-		pointer.value = fractionAt(event);
+		pointer.value = hover.value;
 	}
 }
 
@@ -127,20 +137,38 @@ const percent = (fraction: number): string => `${fraction * 100}%`;
 		data-orientation="horizontal"
 		:data-disabled="range ? undefined : ''"
 		:data-dragging="pointer === null ? undefined : ''"
+		:data-pointing="hover === null ? undefined : ''"
 		:style="{
 			'--media-slider-fill': percent(fill),
 			'--media-slider-buffer': percent(buffer),
-			'--media-slider-pointer': percent(pointer ?? fill)
+			'--media-slider-pointer': percent(preview ?? fill)
 		}"
 		@pointerdown="onPointerDown"
 		@pointermove="onPointerMove"
 		@pointerup="onPointerUp"
 		@pointercancel="pointer = null"
+		@pointerleave="hover = null"
 		@keydown="onKeyDown">
 		<div class="media-slider-track" data-orientation="horizontal">
 			<div class="media-slider-buffer" data-orientation="horizontal"></div>
 			<div class="media-slider-fill" data-orientation="horizontal"></div>
 		</div>
 		<div class="media-slider-thumb" data-orientation="horizontal"></div>
+		<div
+			v-if="range"
+			class="media-slider-preview"
+			:style="{
+				position: 'absolute',
+				left: 'var(--media-slider-pointer)',
+				translate: '-50%',
+				width: 'max-content',
+				pointerEvents: 'none'
+			}"
+			:data-dragging="pointer === null ? undefined : ''"
+			:data-pointing="hover === null ? undefined : ''">
+			<div class="media-slider-preview-content media-time-slider-preview-content">
+				<span class="media-time-slider-value">{{ previewLabel }}</span>
+			</div>
+		</div>
 	</div>
 </template>

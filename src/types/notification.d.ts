@@ -35,7 +35,7 @@ export interface SubscriptionResult {
 
 export interface NotificationState {
 	live: boolean;
-	lastEmailsSentAt: number;
+	lastOfflineAt: number;
 	discordWebhooks: string[];
 	pushSubscriptions: PushSubscription[];
 	emailSubscriptions: EmailSubscription[];

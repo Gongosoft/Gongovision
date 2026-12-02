@@ -30,7 +30,7 @@ function tokenParam(url: URL): string {
 export class Notifications extends Agent<Env, NotificationState> {
 	public override initialState: NotificationState = {
 		live: false,
-		lastEmailsSentAt: 0,
+		lastOfflineAt: 0,
 		discordWebhooks: [],
 		pushSubscriptions: [],
 		emailSubscriptions: []
@@ -135,11 +135,15 @@ export class Notifications extends Agent<Env, NotificationState> {
 			angelthumpLive: this.angelthumpLive,
 			owncastLive: this.owncastLive
 		});
-		this.setState({ ...this.state, live });
+		const now = Date.now();
+		const reconnected = live && now - this.state.lastOfflineAt < 3 * 60_000;
+		this.setState({ ...this.state, live, lastOfflineAt: live ? this.state.lastOfflineAt : now });
 
 		await this.recordLiveFeedEvent(status, source);
 
-		if (live) {
+		if (reconnected) {
+			console.info('back online within the reconnect window, not notifying');
+		} else if (live) {
 			await this.notifyLive();
 		}
 	}
@@ -255,14 +259,14 @@ export class Notifications extends Agent<Env, NotificationState> {
 
 	@callable()
 	public getStats(): {
-		lastEmailsSentAt: number;
+		lastOfflineAt: number;
 		discordWebhooks: number;
 		emailSubscriptions: number;
 		emailConfirmed: number;
 		pushSubscriptions: number;
 	} {
 		return {
-			lastEmailsSentAt: this.state.lastEmailsSentAt,
+			lastOfflineAt: this.state.lastOfflineAt,
 			discordWebhooks: this.state.discordWebhooks.length,
 			emailSubscriptions: this.state.emailSubscriptions.length,
 			emailConfirmed: this.state.emailSubscriptions.filter((s) => s.confirmed).length,

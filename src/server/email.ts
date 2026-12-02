@@ -110,20 +110,11 @@ function removeSubscription(agent: Notifications, email: string, token: string):
 }
 
 async function sendNotifications(agent: Notifications): Promise<void> {
-	const now = Date.now();
-	if (now - agent.state.lastEmailsSentAt < 5 * 60 * 1000) {
-		console.info('Email cooldown active, skipping');
-		return;
-	}
-
-	const confirmed = agent.state.emailSubscriptions.filter((s) => s.confirmed);
-	if (confirmed.length === 0) {
-		return;
-	}
-
-	agent.setState({ ...agent.state, lastEmailsSentAt: now });
-
-	await Promise.allSettled(confirmed.map(async (s) => sendEmail(liveNotificationEmail(s.email, s.token))));
+	await Promise.allSettled(
+		agent.state.emailSubscriptions
+			.filter((s) => s.confirmed)
+			.map(async (s) => sendEmail(liveNotificationEmail(s.email, s.token)))
+	);
 }
 
 export const emailChannel = { addSubscription, confirmSubscription, removeSubscription, sendNotifications };

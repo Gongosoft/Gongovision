@@ -272,9 +272,12 @@ function planPyramid(ctx: KappaContext, small: boolean): SpawnSpec[] {
 	return specs;
 }
 
+function blank(): number[] {
+	return Array.from({ length: GLYPH_WIDTH }, () => 0);
+}
+
 /** `_buildMsgArr`: every glyph is a run of 9-tall strips, with a blank strip between letters */
 function buildMessage(text: string): number[][] {
-	const blank = (): number[] => Array.from({ length: GLYPH_WIDTH }, () => 0);
 	const strips: number[][] = [];
 	for (let index = 0; index < text.length; index++) {
 		const char = text[index]!;

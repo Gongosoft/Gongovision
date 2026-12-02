@@ -1,4 +1,4 @@
-import Hls from 'hls.js';
+import HlsJS from 'hls.js';
 import { ref } from 'vue';
 import { BufferSource, BufferTarget, Conversion, Input, Mp4OutputFormat, MPEG_TS, Output } from 'mediabunny';
 import type { Ref } from 'vue';
@@ -52,7 +52,7 @@ export function useClipRecorder(): UseClipRecorderReturn {
 		}
 	}
 
-	const Base = Hls.DefaultConfig.loader as unknown as new (config: HlsConfig) => Loader<FragmentLoaderContext>;
+	const Base = HlsJS.DefaultConfig.loader as unknown as new (config: HlsConfig) => Loader<FragmentLoaderContext>;
 
 	class ClipFragmentLoader extends Base {
 		public override load(

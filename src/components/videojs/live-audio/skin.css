@@ -57,7 +57,7 @@
 		.media-container:focus-visible,
 		:scope.media-container:focus-visible {
 			outline-offset: 2px;
-			outline-color: var(--media-ring);
+			outline-color: var(--media-focus-ring-color, var(--media-container-ring, currentColor));
 		}
 
 		.media-container:fullscreen:after,
@@ -74,9 +74,9 @@
 		object-position: var(--media-object-position, center);
 		width: 100%;
 		max-width: 100%;
-		height: 100%;
 		margin: 0;
 		display: block;
+		height: 100% !important;
 	}
 
 	@scope (.media-skin[data-theme="default"]) {
@@ -152,27 +152,103 @@
 		}
 
 		.audio-dialog-backdrop {
-			display: none;
+			pointer-events: auto;
+		}
+
+		@container media-dialog (height < 11rem) {
+			.audio-dialog-backdrop {
+				display: none;
+			}
+		}
+
+		@container media-dialog (height >= 11rem) {
+			.audio-dialog-backdrop {
+				z-index: 40;
+				border-radius: inherit;
+				background-color: var(--media-backdrop);
+				opacity: 1;
+				backdrop-filter: var(--media-backdrop-filter-dialog);
+				transition-property: opacity;
+				transition-duration: 0.15s;
+				transition-delay: var(--media-delay-dialog);
+				transition-duration: var(--media-duration-dialog);
+				transition-timing-function: cubic-bezier(0, 0, 0.2, 1);
+				position: absolute;
+				inset: 0;
+			}
+
+			@supports (color: color-mix(in lab, red, red)) {
+				.audio-dialog-backdrop {
+					background-color: color-mix(in oklab, var(--media-backdrop) 20%, transparent);
+				}
+			}
+
+			.audio-dialog-backdrop:not([data-open]) {
+				display: none;
+			}
+
+			.audio-dialog-backdrop[data-ending-style] {
+				transition-delay: 0s;
+				transition-duration: var(--media-duration-slower);
+			}
+
+			.audio-dialog-backdrop[data-scope='document'] {
+				border-radius: 0;
+				position: fixed;
+			}
+
+			.audio-dialog-backdrop:is([data-starting-style], [data-ending-style]) {
+				opacity: 0;
+			}
 		}
 
 		.audio-dialog-close {
 			height: var(--media-control-size);
-			width: auto;
-			padding-inline: calc(var(--media-spacing) * 3);
-			flex: none;
 			font-weight: 500;
 			background-color: var(--media-primary) !important;
 			color: var(--media-primary-foreground) !important;
 		}
 
-		.audio-dialog-content {
-			align-items: center;
-			gap: calc(var(--media-spacing) * 2);
-			flex-direction: row;
-			flex: 1;
-			min-height: 0;
-			display: flex;
-			overflow: visible;
+		@container media-dialog (height < 11rem) {
+			.audio-dialog-close {
+				width: auto;
+				padding-inline: calc(var(--media-spacing) * 3);
+				flex: none;
+			}
+		}
+
+		@container media-dialog (height >= 11rem) {
+			.audio-dialog-close {
+				width: 100%;
+				padding-inline: calc(var(--media-spacing) * 4);
+				padding-block: calc(var(--media-spacing) * 2);
+				flex: 1;
+			}
+		}
+
+		@container media-dialog (height < 11rem) {
+			.audio-dialog-content {
+				scrollbar-width: thin;
+				overscroll-behavior: contain;
+				flex: 1;
+				min-width: 0;
+				max-height: 2lh;
+				line-height: 1.25;
+				overflow-y: auto;
+			}
+		}
+
+		@container media-dialog (height >= 11rem) {
+			.audio-dialog-content {
+				gap: calc(var(--media-spacing) * 2);
+				min-height: 0;
+				padding-inline: calc(var(--media-spacing) * 2);
+				padding-top: calc(var(--media-spacing) * 2);
+				padding-bottom: calc(var(--media-spacing) * 1.5);
+				flex-direction: column;
+				display: flex;
+				overflow-y: auto;
+			}
 		}
 
 		.audio-dialog-description {
@@ -181,29 +257,35 @@
 			margin: 0;
 		}
 
-		.audio-dialog-popup {
+		@container media-dialog (height < 11rem) {
+			.audio-dialog-description {
+				display: inline;
+			}
+		}
+
+		.audio-dialog-frame {
+			pointer-events: none;
+			inset-inline: 0;
+			top: 0;
+			bottom: calc(var(--media-control-size) + var(--media-audio-controls-inset) * 2);
 			z-index: 50;
-			align-items: center;
-			gap: calc(var(--media-spacing) * 3);
-			background-color: var(--media-background);
-			width: 100%;
-			height: 100%;
-			max-height: none;
-			padding-inline: calc(var(--media-spacing) * 5);
-			color: var(--media-controls-foreground);
-			backdrop-filter: var(--media-backdrop-filter-dialog);
-			transition-property: opacity, filter;
-			transition-duration: 0.15s;
-			transition-duration: var(--media-duration-slower);
-			border-radius: 9999px;
+			--media-audio-controls-inset: calc(var(--media-spacing) * 0.5);
+			position: absolute;
+			container: media-dialog / size;
+		}
+
+		@container media-root (width >= 32rem) {
+			.audio-dialog-frame {
+				--media-audio-controls-inset: var(--media-spacing);
+			}
+		}
+
+		.audio-dialog-popup {
+			pointer-events: auto;
+			z-index: 50;
 			outline-style: none;
-			flex-direction: row;
-			padding-block: 0;
-			transition-timing-function: cubic-bezier(0, 0, 0.2, 1);
 			display: flex;
 			position: absolute;
-			inset: 0;
-			translate: none;
 		}
 
 		@media (forced-colors: active) {
@@ -217,16 +299,133 @@
 			display: none;
 		}
 
-		.audio-dialog-popup:is([data-starting-style], [data-ending-style]) {
-			opacity: 0;
-			filter: blur(var(--media-hidden-popup-blur));
+		@container media-dialog (height < 11rem) {
+			.audio-dialog-popup {
+				align-items: center;
+				gap: calc(var(--media-spacing) * 3);
+				border-radius: var(--media-controls-radius);
+				background-color: var(--media-background);
+				width: 100%;
+				max-height: none;
+				padding-block: var(--media-audio-controls-inset);
+				color: var(--media-controls-foreground);
+				box-shadow:
+					0 0 0 1px var(--media-surface-border, var(--media-border)),
+					var(--media-shadow-surface);
+				backdrop-filter: var(--media-backdrop-filter-dialog);
+				transition-property: opacity, filter;
+				transition-duration: 0.15s;
+				transition-duration: var(--media-duration-slower);
+				inset-inline: 0;
+				flex-direction: row;
+				padding-inline-start: calc(var(--media-spacing) * 5);
+				padding-inline-end: var(--media-spacing);
+				transition-timing-function: cubic-bezier(0, 0, 0.2, 1);
+				bottom: 0;
+				translate: none;
+			}
+		}
+
+		@container media-dialog (height >= 11rem) {
+			.audio-dialog-popup {
+				max-height: calc(100% - 0.5rem);
+				width: var(--media-dialog-width);
+				max-width: var(--media-dialog-max-width);
+				gap: calc(var(--media-spacing) * 3);
+				border-radius: var(--media-dialog-radius);
+				background-color: var(--media-popover);
+				padding: calc(var(--media-spacing) * 3);
+				color: var(--media-popover-foreground);
+				color-scheme: dark;
+				box-shadow:
+					0 0 0 1px var(--media-surface-border, var(--media-border)),
+					var(--media-shadow-surface);
+				backdrop-filter: var(--media-backdrop-filter-surface);
+				transition-property: opacity, scale;
+				transition-duration: 0.15s;
+				transition-delay: var(--media-delay-dialog);
+				transition-duration: var(--media-duration-dialog);
+				text-shadow: var(--media-text-shadow-dialog);
+				flex-direction: column;
+				transition-timing-function: cubic-bezier(0, 0, 0.2, 1);
+				top: 50%;
+				left: 50%;
+				translate: -50% -50%;
+			}
+
+			.audio-dialog-popup:after {
+				content: '';
+				z-index: 10;
+				pointer-events: none;
+				border-radius: inherit;
+				box-shadow: var(--media-shadow-surface-inset);
+				position: absolute;
+				inset: 0;
+			}
+
+			.audio-dialog-popup[data-ending-style] {
+				transition-delay: 0s;
+				transition-duration: var(--media-duration-slower);
+			}
+
+			.audio-dialog-popup[data-scope='document'] {
+				max-height: calc(100dvh - 1rem);
+				position: fixed;
+			}
+		}
+
+		@container media-dialog (height < 11rem) {
+			.audio-dialog-popup:is([data-starting-style], [data-ending-style]) {
+				opacity: 0;
+				filter: blur(var(--media-hidden-popup-blur));
+			}
+		}
+
+		@container media-dialog (height >= 11rem) {
+			.audio-dialog-popup:is([data-starting-style], [data-ending-style]) {
+				scale: var(--media-hidden-popup-scale) var(--media-hidden-popup-scale);
+				opacity: 0;
+			}
+		}
+
+		.audio-dialog-region {
+			position: absolute;
+			inset-inline: 0;
+		}
+
+		@container media-dialog (height < 11rem) {
+			.audio-dialog-region {
+				height: calc(var(--media-control-size) + var(--media-audio-controls-inset) * 2);
+				top: 100%;
+			}
+		}
+
+		@container media-dialog (height >= 11rem) {
+			.audio-dialog-region {
+				border-radius: var(--media-video-border-radius);
+				inset-block: 0;
+				overflow: clip;
+			}
 		}
 
 		.audio-dialog-title {
-			font-size: calc(var(--media-spacing) * 3.25);
 			margin: 0;
 			font-weight: 600;
-			line-height: 1.25;
+		}
+
+		@container media-dialog (height < 11rem) {
+			.audio-dialog-title {
+				font-size: calc(var(--media-spacing) * 3.25);
+				margin-inline-end: var(--media-spacing);
+				display: inline;
+			}
+		}
+
+		@container media-dialog (height >= 11rem) {
+			.audio-dialog-title {
+				font-size: calc(var(--media-spacing) * 3.75);
+				line-height: 1.25;
+			}
 		}
 	}
 
@@ -843,6 +1042,7 @@
 		}
 
 		.media-play-button-play-icon {
+			translate: 1px;
 			scale: var(--media-hidden-icon-scale) var(--media-hidden-icon-scale);
 			opacity: 0;
 		}
@@ -936,12 +1136,13 @@
 			z-index: 20;
 			border-radius: var(--media-controls-radius);
 			background-color: var(--media-controls);
-			padding: calc(var(--media-spacing) * 0.5);
+			padding: var(--media-audio-controls-inset);
 			color: var(--media-controls-foreground);
 			box-shadow:
 				0 0 0 1px var(--media-surface-border, var(--media-border)),
 				var(--media-shadow-surface);
 			backdrop-filter: var(--media-backdrop-filter-surface);
+			--media-audio-controls-inset: calc(var(--media-spacing) * 0.5);
 			text-shadow: 0 1px 0 var(--media-shadow-current-color);
 			align-items: center;
 			display: flex;
@@ -964,7 +1165,7 @@
 
 		@container media-root (width >= 32rem) {
 			.audio-controls-content {
-				padding: var(--media-spacing);
+				--media-audio-controls-inset: var(--media-spacing);
 			}
 		}
 
@@ -1006,5 +1207,28 @@
 			content: '';
 			display: none;
 		}
+
+		.audio-skin .audio-controls,
+		:scope.audio-skin .audio-controls {
+			transition-property: opacity, visibility;
+			transition-duration: 0s;
+			transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+		}
+
+		.audio-skin:has([role='alertdialog'][data-open]:not([data-ending-style])) .audio-controls,
+		:scope.audio-skin:has([role='alertdialog'][data-open]:not([data-ending-style])) .audio-controls {
+			visibility: hidden;
+			opacity: 0;
+			transition-delay: var(--media-duration-slower);
+			transition-duration: var(--media-duration-fast);
+		}
+	}
+
+	.audio-skin:has([role='alertdialog'][data-open]) > :is(iframe, [controls]),
+	:scope.audio-skin:has([role='alertdialog'][data-open]) > :is(iframe, [controls]),
+	.audio-skin:has([role='alertdialog'][data-open]) > slot::slotted(*),
+	:scope.audio-skin:has([role='alertdialog'][data-open]) > slot::slotted(*) {
+		border-radius: var(--media-video-border-radius);
+		overflow: clip;
 	}
 }

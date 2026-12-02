@@ -67,7 +67,7 @@ const vSkinTemplates = {
 				<media-controls-backdrop class="video-controls-backdrop"> </media-controls-backdrop>
 				<media-controls-content class="video-controls video-controls-content">
 					<media-tooltip-group>
-						<media-controls-group class="video-controls-primary">
+						<media-controls-group class="video-controls-primary video-controls-compact-primary">
 							<media-play-button class="media-button media-play-button" id="vjs-6EpYm0RN-0-trigger">
 								<media-icon name="restart" class="media-button-icon media-play-button-restart-icon">
 								</media-icon>
@@ -124,10 +124,10 @@ const vSkinTemplates = {
 							</media-volume-popover>
 							<media-controls-group class="video-time-slider-group">
 								<media-live-button class="media-button media-live-button"> </media-live-button>
-								<LiveTimeSlider :player="player" />
+								<LiveTimeSlider class="video-controls-time-slider" :player="player" />
 								<button
 									type="button"
-									class="media-time-toggle video-time-value"
+									class="media-time-toggle video-controls-remaining-time-value"
 									:aria-disabled="!uptime"
 									:aria-label="showUptime && uptime ? 'Show time behind live' : 'Show stream uptime'"
 									@click="showUptime = Boolean(uptime) && !showUptime">
@@ -306,7 +306,7 @@ const vSkinTemplates = {
 								</media-menu-content>
 							</media-menu>
 						</media-controls-group>
-						<media-controls-group class="video-controls-secondary">
+						<media-controls-group class="video-controls-secondary video-controls-top-controls">
 							<media-cast-button class="media-button media-cast-button" id="vjs-6EpYm0RN-0-5-trigger">
 								<media-icon name="cast-enter" class="media-button-icon media-cast-button-enter-icon">
 								</media-icon>
@@ -444,6 +444,10 @@ gongo-player {
 }
 
 @layer components {
+	.video-skin {
+		--media-controls-before-start: visible;
+	}
+
 	@supports selector(:popover-open) {
 		.media-menu-popup:not(:popover-open) {
 			display: block;

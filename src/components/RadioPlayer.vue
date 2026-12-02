@@ -157,16 +157,20 @@ useMediaSession(metadata);
 			data-preset="live-audio">
 			<audio ref="audio" :src="streamUrl" preload="none" crossorigin="anonymous"></audio>
 			<media-error-dialog class="audio-dialog-root">
-				<media-dialog-backdrop class="audio-dialog-backdrop"> </media-dialog-backdrop>
-				<media-dialog-popup class="audio-dialog-popup">
-					<div class="audio-dialog-content">
-						<media-dialog-title class="audio-dialog-title"> </media-dialog-title>
-						<media-dialog-description class="audio-dialog-description"> </media-dialog-description>
+				<div class="audio-dialog-frame">
+					<div class="audio-dialog-region">
+						<media-dialog-backdrop class="audio-dialog-backdrop"> </media-dialog-backdrop>
+						<media-dialog-popup class="audio-dialog-popup">
+							<div class="audio-dialog-content">
+								<media-dialog-title class="audio-dialog-title"> </media-dialog-title>
+								<media-dialog-description class="audio-dialog-description"> </media-dialog-description>
+							</div>
+							<div class="audio-dialog-actions">
+								<media-dialog-close class="media-button audio-dialog-close"> </media-dialog-close>
+							</div>
+						</media-dialog-popup>
 					</div>
-					<div class="audio-dialog-actions">
-						<media-dialog-close class="media-button audio-dialog-close"> </media-dialog-close>
-					</div>
-				</media-dialog-popup>
+				</div>
 			</media-error-dialog>
 			<media-controls visibility="always">
 				<media-controls-content class="audio-controls audio-controls-content">

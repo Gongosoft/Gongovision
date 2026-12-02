@@ -3,6 +3,7 @@ import '@videojs/html/global.css';
 import '@/components/videojs/player.ts';
 import '@videojs/html/ui/menu-radio-group';
 import '@/components/videojs/video/skin.ts';
+import '@videojs/html/extensions/google-cast';
 import LiveTimeSlider from '@/components/videojs/LiveTimeSlider.vue';
 import { ref, useTemplateRef } from 'vue';
 import { useVolumeWheel } from '@/composables/useVolumeWheel.ts';
@@ -42,6 +43,7 @@ const vSkinTemplates = {
 			data-theme="default"
 			data-preset="video">
 			<slot name="media"></slot>
+			<google-cast></google-cast>
 			<media-poster class="media-poster">
 				<slot name="poster"></slot>
 			</media-poster>

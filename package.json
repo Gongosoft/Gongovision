@@ -36,6 +36,7 @@
 		"@twurple/auth": "^8.2.0",
 		"@twurple/chat": "^8.2.0",
 		"@unhead/vue": "^3.5.4",
+		"@videojs/google-cast": "10.2.0",
 		"@videojs/hlsjs-video": "10.2.0",
 		"@videojs/html": "10.2.0",
 		"@vueuse/core": "^15.0.0",

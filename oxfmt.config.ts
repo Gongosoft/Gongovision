@@ -13,7 +13,7 @@ export default {
 		lineWrappingStyle: 'balance'
 	},
 	jsxSingleQuote: true,
-	overrides: [{ ...baseConfig.overrides![0]!, files: ['*.yml'] }] as OxfmtConfig['overrides'],
+	overrides: [{ ...baseConfig.overrides![0]!, files: ['*.yaml', '*.yml'] }] as OxfmtConfig['overrides'],
 	printWidth: 120,
 	quoteProps: 'consistent',
 	sortPackageJson: {

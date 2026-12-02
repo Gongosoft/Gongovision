@@ -1,4 +1,7 @@
 {
+	"[jsonc]": {
+		"editor.defaultFormatter": "oxc.oxc-vscode"
+	},
 	"editor.codeActionsOnSave": {
 		"source.fixAll": "explicit"
 	},
@@ -15,6 +18,6 @@
 	"git.ignoreSubmodules": true,
 	"js/ts.tsdk.path": "node_modules/typescript/lib",
 	"oxc.disableNestedConfig": true,
-	"oxc.fmt.disableNestedConfig": true,
-	"oxc.fmt.configPath": "vite.config.ts"
+	"oxc.fmt.configPath": "vite.config.ts",
+	"oxc.fmt.disableNestedConfig": true
 }

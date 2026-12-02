@@ -12,10 +12,13 @@ export const REGIONS = {
 	...ANGELTHUMP.CDN
 };
 
-const angelthumpWsLive = ref<boolean | null>(null);
-const angelthumpPollLive = ref<boolean | null>(null);
+/** consecutive failed Owncast polls before it is treated as offline */
+const OWNCAST_MAX_FAILURES = 3;
+
+const angelthumpLive = ref<boolean | null>(null);
 const owncastStatus = ref<OwncastStatus | null>(null);
 const owncastUnreachable = ref(false);
+let owncastFailures = 0;
 
 const {
 	status: wsStatus,
@@ -39,19 +42,11 @@ watch(wsData, (raw) => {
 	try {
 		const msg = JSON.parse(raw);
 		if (msg.action === 'live') {
-			angelthumpWsLive.value = msg.live === true;
+			angelthumpLive.value = msg.live === true;
 		}
 	} catch {
 		/*_*/
 	}
-});
-
-const angelthumpLive = computed<boolean | null>(() => {
-	const ws = get(angelthumpWsLive);
-	if (ws !== null) {
-		return ws;
-	}
-	return get(angelthumpPollLive);
 });
 
 const owncastLive = computed<boolean | null>(() => {
@@ -77,9 +72,11 @@ const { pause: pausePolling, resume: resumePolling } = useIntervalFn(
 	async () => {
 		try {
 			const res = await fetch('/stream/status');
-			if (res.ok) {
+			if (res.ok && get(wsStatus) !== 'OPEN') {
 				const data: StreamStatusResponse = await res.json();
-				angelthumpPollLive.value = data.angelthump;
+				if (data.angelthump !== null) {
+					angelthumpLive.value = data.angelthump;
+				}
 			}
 		} catch {
 			/*_*/
@@ -89,20 +86,27 @@ const { pause: pausePolling, resume: resumePolling } = useIntervalFn(
 	{ immediate: true, immediateCallback: true }
 );
 
+function owncastFailed(): void {
+	owncastFailures++;
+	if (owncastFailures >= OWNCAST_MAX_FAILURES) {
+		owncastStatus.value = null;
+		owncastUnreachable.value = true;
+	}
+}
+
 useIntervalFn(
 	async () => {
 		try {
 			const res = await fetch(`${OWNCAST.HOST}/api/status`);
 			if (!res.ok) {
-				owncastStatus.value = null;
-				owncastUnreachable.value = true;
+				owncastFailed();
 				return;
 			}
 			owncastStatus.value = await res.json();
 			owncastUnreachable.value = false;
+			owncastFailures = 0;
 		} catch {
-			owncastStatus.value = null;
-			owncastUnreachable.value = true;
+			owncastFailed();
 		}
 	},
 	15_000,
@@ -113,7 +117,6 @@ watch(wsStatus, (status) => {
 	if (status === 'OPEN') {
 		pausePolling();
 	} else if (status === 'CLOSED') {
-		angelthumpWsLive.value = null;
 		resumePolling();
 	}
 });

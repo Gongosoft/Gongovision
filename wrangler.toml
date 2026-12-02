@@ -2,8 +2,9 @@ name = 'gongo'
 main = 'src/server/worker.ts'
 compatibility_date = '2026-07-17'
 compatibility_flags = ['nodejs_compat']
-workers_dev = false
+account_id = 'cd612d6e46d18d3a003bce31240bf7c6'
 preview_urls = false
+workers_dev = false
 
 [assets]
 binding = 'ASSETS'

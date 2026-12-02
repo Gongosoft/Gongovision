@@ -10,6 +10,7 @@ import emulatorJS from './src/scripts/buildEmulatorJS.ts';
 import { resolve } from 'path';
 import { fileURLToPath, URL } from 'url';
 import { VitePWA as pwa } from 'vite-plugin-pwa';
+import { sitemap } from 'vite-plugin-sitemap-ts';
 import { Unhead as unhead } from '@unhead/vue/vite';
 import { cloudflare } from '@cloudflare/vite-plugin';
 import { defineConfig, lazyPlugins } from 'vite-plus';
@@ -102,6 +103,29 @@ export default defineConfig({
 			registerType: 'autoUpdate',
 			srcDir: 'src',
 			strategies: 'injectManifest'
+		}),
+		sitemap({
+			hostname: 'https://gongo.tv',
+			outDir: 'dist/client',
+			routes: [
+				'/',
+				'/clips',
+				'/community',
+				'/congobongo',
+				'/content',
+				'/emotewall',
+				'/fingal',
+				'/games',
+				'/gongo',
+				'/gongoizer',
+				'/holomatch',
+				'/music',
+				'/music/radio',
+				'/neoturfmasters',
+				'/stream',
+				'/vods',
+				'/youtube'
+			]
 		}),
 		unfonts({
 			inlineFontFace: true,

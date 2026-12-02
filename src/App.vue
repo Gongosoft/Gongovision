@@ -95,6 +95,12 @@ useHead({
 			href: '/opensearch.xml'
 		},
 		{
+			rel: 'sitemap',
+			type: 'application/xml',
+			title: 'Sitemap',
+			href: '/sitemap.xml'
+		},
+		{
 			rel: 'alternate',
 			type: 'application/rss+xml',
 			title: 'gongo',

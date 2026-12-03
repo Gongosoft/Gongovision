@@ -30,7 +30,7 @@ self.addEventListener('push', (event: PushEvent) => {
 	let payload: Record<string, unknown> = {};
 
 	try {
-		payload = event.data?.json() as Record<string, unknown>;
+		payload = (event.data?.json() as Record<string, unknown> | null) ?? {};
 	} catch {
 		payload = { body: event.data?.text() };
 	}

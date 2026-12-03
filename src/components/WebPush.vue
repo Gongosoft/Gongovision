@@ -4,12 +4,14 @@ import bellSVG from '@/assets/images/bell.svg?raw';
 import unsubscribeSVG from '@/assets/images/bell-mute.svg?raw';
 import exclaimSVG from '@/assets/images/bell-exclaimation.svg?raw';
 import { computed, onMounted, ref } from 'vue';
+import { get, usePermission, useSupported } from '@vueuse/core';
 import { useStreamSource } from '@/composables/useStreamSource.ts';
-import { get, usePermission, useWebNotification } from '@vueuse/core';
 
 const { isStreamLive } = useStreamSource();
 
-const { isSupported } = useWebNotification();
+const isSupported = useSupported(
+	() => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window
+);
 const permission = usePermission('notifications');
 const permissionState = computed(() => (get(isSupported) ? get(permission) : 'unsupported'));
 
@@ -95,7 +97,7 @@ async function subscribe(): Promise<void> {
 		isSubscribed.value = true;
 
 		if (get(isStreamLive) && Notification.permission === 'granted') {
-			void new Notification(LIVE_NOTIFICATION.title, {
+			void sw.showNotification(LIVE_NOTIFICATION.title, {
 				body: LIVE_NOTIFICATION.body,
 				icon: LIVE_NOTIFICATION.icon,
 				badge: LIVE_NOTIFICATION.badge,

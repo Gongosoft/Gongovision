@@ -1,14 +1,14 @@
 <script setup lang="ts">
 import '@/styles/embed.css';
 import favicon from '@/assets/images/holomatch.avif';
-import { useFavicon } from '@vueuse/core';
 import { useHead, useSeoMeta } from '@unhead/vue';
-
-useFavicon(favicon);
 
 useHead({
 	title: 'Star Trek: Voyager - Elite Force',
-	link: [{ rel: 'preconnect', href: 'https://holomatch.bergbok.party' }]
+	link: [
+		{ key: 'favicon', rel: 'icon', href: favicon },
+		{ rel: 'preconnect', href: 'https://holomatch.bergbok.party' }
+	]
 });
 
 useSeoMeta({

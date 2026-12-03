@@ -2,17 +2,15 @@
 import '@/styles/scene.css';
 import EmulatorJS from '@/components/EmulatorJS.vue';
 import favicon from '@/assets/images/congo-bongo.avif';
-import { useFavicon } from '@vueuse/core';
 import { useHead, useSeoMeta } from '@unhead/vue';
 
 window.EJS_core = 'arcade';
 window.EJS_gameName = 'Congo Bongo';
 window.EJS_gameUrl = '/r2/congo.zip';
 
-useFavicon(favicon);
-
 useHead({
-	title: 'Congo Bongo'
+	title: 'Congo Bongo',
+	link: [{ key: 'favicon', rel: 'icon', href: favicon }]
 });
 
 useSeoMeta({

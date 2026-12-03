@@ -64,6 +64,11 @@ useHead({
 	title: [...titles][Math.floor(Math.random() * titles.size)],
 	link: [
 		{
+			key: 'favicon',
+			rel: 'icon',
+			href: '/favicon/favicon.webp'
+		},
+		{
 			rel: 'license',
 			title: 'ISC',
 			href: 'https://github.com/Gongosoft/Gongovision/blob/main/LICENSE.md'

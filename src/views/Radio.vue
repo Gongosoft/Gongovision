@@ -7,8 +7,8 @@ import { useHead, useSeoMeta } from '@unhead/vue';
 import { computed, ref, useTemplateRef } from 'vue';
 import { useRadioSong } from '@/composables/useRadioSong.ts';
 import { useDiamondLines } from '@/composables/useDiamondLines.ts';
+import { get, useLocalStorage, useMediaQuery } from '@vueuse/core';
 import { useDiamondHeader } from '@/composables/useDiamondHeader.ts';
-import { get, useFavicon, useLocalStorage, useMediaQuery } from '@vueuse/core';
 
 const { np, status, elapsed, duration } = useRadioSong();
 
@@ -60,9 +60,13 @@ const streamUrl = computed(
 
 const historyOpen = ref(false);
 
-useFavicon(art);
-
-useHead({ title: computed(() => get(song)?.text || 'gongo.fm') });
+useHead({
+	title: computed(() => get(song)?.text || 'gongo.fm'),
+	link: computed(() => {
+		const href = get(art);
+		return href ? [{ key: 'favicon', rel: 'icon', href }] : [];
+	})
+});
 
 useSeoMeta({
 	description: 'gongo.fm',

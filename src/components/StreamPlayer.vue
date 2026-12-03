@@ -12,17 +12,9 @@ import { usePlaybackMetrics } from '@/composables/usePlaybackMetrics.ts';
 import { useStreamSourceSetting } from '@/composables/usePlayerSettings.ts';
 import { REGIONS, useStreamSource } from '@/composables/useStreamSource.ts';
 import { SLEEP_TIMERS, useSleepTimer } from '@/composables/useSleepTimer.ts';
+import { get, useDateFormat, useEventListener, useIntervalFn, useLocalStorage, useTimestamp } from '@vueuse/core';
 import type { Region } from '@/types/angelthump.d.ts';
 import type { StreamSource } from '@/types/stream.d.ts';
-import {
-	get,
-	useDateFormat,
-	useEventListener,
-	useFavicon,
-	useIntervalFn,
-	useLocalStorage,
-	useTimestamp
-} from '@vueuse/core';
 
 const SOURCES: Record<StreamSource, { label: string }> = {
 	owncast: { label: 'Owncast' },
@@ -92,8 +84,13 @@ const metadata = computed<MediaMetadataInit>(() => ({
 	artwork: [{ src: get(poster) }]
 }));
 
-useHead({ title });
-useFavicon(favicon);
+useHead({
+	title,
+	link: computed(() => {
+		const href = get(favicon);
+		return href ? [{ key: 'favicon', rel: 'icon', href }] : [];
+	})
+});
 useMediaSession(metadata);
 useSeoMeta({
 	ogType: 'video.other',

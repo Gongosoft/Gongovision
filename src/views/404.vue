@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import '@/styles/scene.css';
-import { useHead } from '@unhead/vue';
 import ShaderText from '@/components/ShaderText.vue';
 import GIGADOOR from '@/assets/images/emotes/7tv/GIGADOOR.avif';
-import { useFavicon, useMediaQuery } from '@vueuse/core';
+import { useHead } from '@unhead/vue';
+import { useMediaQuery } from '@vueuse/core';
 
 const favicons = Object.values(
 	import.meta.glob<string>(
@@ -44,8 +44,10 @@ const favicons = Object.values(
 	)
 );
 
-useFavicon(favicons[Math.floor(Math.random() * favicons.length)]);
-useHead({ title: '404' });
+useHead({
+	title: '404',
+	link: [{ key: 'favicon', rel: 'icon', href: favicons[Math.floor(Math.random() * favicons.length)] }]
+});
 
 const isWide = useMediaQuery('(min-width: 985px)');
 </script>

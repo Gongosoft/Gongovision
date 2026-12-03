@@ -4,16 +4,16 @@ import '@videojs/html/video/skin';
 import '@videojs/html/video/player';
 import src from '@/assets/video/fingal.webm';
 import favicon from '@/assets/images/emotes/bttv/FinGasm.webp';
-import { useFavicon } from '@vueuse/core';
 import { useHead, useSeoMeta } from '@unhead/vue';
 
 const type = 'video/webm';
 
-useFavicon(favicon);
-
 useHead({
 	title: 'fingal',
-	link: [{ rel: 'preload', href: src, as: 'video', type }]
+	link: [
+		{ key: 'favicon', rel: 'icon', href: favicon },
+		{ rel: 'preload', href: src, as: 'video', type }
+	]
 });
 
 useSeoMeta({

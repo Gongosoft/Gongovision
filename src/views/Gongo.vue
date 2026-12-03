@@ -1,14 +1,14 @@
 <script setup lang="ts">
 import '@/styles/embed.css';
 import favicon from '@/assets/images/g.avif';
-import { useFavicon } from '@vueuse/core';
 import { useHead, useSeoMeta } from '@unhead/vue';
-
-useFavicon(favicon);
 
 useHead({
 	title: 'gongo',
-	link: [{ rel: 'preconnect', href: 'https://gongo.bergbok.party' }]
+	link: [
+		{ key: 'favicon', rel: 'icon', href: favicon },
+		{ rel: 'preconnect', href: 'https://gongo.bergbok.party' }
+	]
 });
 
 useSeoMeta({

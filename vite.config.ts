@@ -49,9 +49,9 @@ export default defineConfig({
 		LIVE_NOTIFICATION: JSON.stringify({
 			title: 'the pull of the gongo compels you',
 			body: 'GreatSphynx started streaming',
-			icon: '/notification/icon',
-			badge: '/notification/badge',
-			image: '/notification/image',
+			icon: '/notifications/icon',
+			badge: '/notifications/badge',
+			image: '/notifications/image',
 			tag: 'call-of-the-gongo',
 			data: { url: '/stream' },
 			requireInteraction: true

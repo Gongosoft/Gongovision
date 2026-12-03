@@ -13,10 +13,13 @@
 /manifest.webmanifest
 	Cache-Control: no-cache
 
-/notification/badge
+/notifications/badge
 	Content-Type: image/avif
 
-/notification/icon
+/notifications/icon
+	Content-Type: image/avif
+
+/notifications/image
 	Content-Type: image/avif
 
 /sw.js

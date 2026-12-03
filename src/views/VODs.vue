@@ -119,7 +119,7 @@ useHead({ title: computed(() => formatBytes(get(totalSize)) || 'VODs') });
 
 	& .card {
 		animation: borderShift 30s linear infinite;
-		animation-delay: var(--delay);
+		animation-delay: var(--delay, 1ms);
 		animation-play-state: paused;
 		background: var(--color-surface);
 		border-radius: 6px;
@@ -166,7 +166,7 @@ useHead({ title: computed(() => formatBytes(get(totalSize)) || 'VODs') });
 
 	& .vod-title {
 		animation: colorShift 30s linear infinite;
-		animation-delay: var(--delay);
+		animation-delay: var(--delay, 1ms);
 		animation-play-state: paused;
 		color: var(--color-text-secondary);
 		flex: 1;
@@ -179,7 +179,7 @@ useHead({ title: computed(() => formatBytes(get(totalSize)) || 'VODs') });
 
 	& .vod-size {
 		animation: colorShift 30s linear infinite;
-		animation-delay: var(--delay);
+		animation-delay: var(--delay, 1ms);
 		animation-play-state: paused;
 		color: var(--color-text-muted);
 		flex-shrink: 0;

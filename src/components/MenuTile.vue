@@ -88,7 +88,7 @@ watch(
 	}
 
 	& .icon :deep(svg) {
-		animation-delay: var(--hue-delay, 0s);
+		animation-delay: var(--hue-delay, 1ms);
 		fill: var(--icon-fill, var(--color-text));
 		height: 100%;
 		transition: fill 0.25s ease-out;

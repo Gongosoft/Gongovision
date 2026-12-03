@@ -1,5 +1,6 @@
 @keyframes backgroundShift {
-	1% {
+	0%,
+	100% {
 		background-color: #4e85ff;
 	}
 	5% {
@@ -56,13 +57,11 @@
 	95% {
 		background-color: #d30039;
 	}
-	100% {
-		background-color: #4e85ff;
-	}
 }
 
 @keyframes borderShift {
-	1% {
+	0%,
+	100% {
 		border-color: #4e85ff;
 	}
 	5% {
@@ -119,13 +118,11 @@
 	95% {
 		border-color: #d30039;
 	}
-	100% {
-		border-color: #4e85ff;
-	}
 }
 
 @keyframes colorShift {
-	1% {
+	0%,
+	100% {
 		color: #4e85ff;
 	}
 	5% {
@@ -182,9 +179,6 @@
 	95% {
 		color: #d30039;
 	}
-	100% {
-		color: #4e85ff;
-	}
 }
 
 @property --ejs-primary-color {
@@ -194,7 +188,8 @@
 }
 
 @keyframes ejsPrimaryShift {
-	1% {
+	0%,
+	100% {
 		--ejs-primary-color: 78, 133, 255;
 	}
 	5% {
@@ -251,13 +246,11 @@
 	95% {
 		--ejs-primary-color: 211, 0, 57;
 	}
-	100% {
-		--ejs-primary-color: 78, 133, 255;
-	}
 }
 
 @keyframes fillShift {
-	1% {
+	0%,
+	100% {
 		fill: #4e85ff;
 	}
 	5% {
@@ -314,13 +307,9 @@
 	95% {
 		fill: #d30039;
 	}
-	100% {
-		fill: #4e85ff;
-	}
 }
 .icon-animated svg {
-	animation: fillShift 30s linear infinite;
-	animation-play-state: paused;
+	animation: fillShift 30s linear 1ms infinite paused;
 	display: block;
 	fill: var(--icon-fill, var(--color-text));
 	transition: fill 1s ease-in-out;

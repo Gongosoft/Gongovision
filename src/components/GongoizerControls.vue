@@ -1,11 +1,11 @@
 <script setup lang="ts">
 import { parsePreset } from '@/lib/gongoizer/validate.ts';
-import { PALETTE_OPTIONS } from '@/lib/gongoizer/palettes.ts';
 import { GROUPS, NO_RANDOM } from '@/lib/gongoizer/schema.ts';
-import { createPane, flashTitle, hint } from '@/utils/tweakpane.ts';
 import { useTweakpaneDrag } from '@/composables/useTweakpaneDrag.ts';
 import { presetIcons, presetKeys } from '@/lib/gongoizer/presets.ts';
 import { onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue';
+import { PALETTE_GROUPS, PALETTE_OPTIONS } from '@/lib/gongoizer/palettes.ts';
+import { createPane, flashTitle, groupOptions, hint } from '@/utils/tweakpane.ts';
 import { get, useClipboard, useFps, useIdle, useRafFn, useThrottleFn } from '@vueuse/core';
 import type { ListItem } from '@tweakpane/core';
 import type { ParamDef } from '@/types/gongoizer.d.ts';
@@ -78,6 +78,7 @@ function presetOptions(): ListItem<string>[] {
 function addRow(folder: FolderApi, def: ParamDef): void {
 	if (def.key === 'palette' || def.key === 'palette2') {
 		const binding = folder.addBinding(params, def.key, { options: PALETTE_ITEMS, label: def.label });
+		groupOptions(binding, PALETTE_GROUPS);
 		hint(binding, def.hint);
 		return;
 	}

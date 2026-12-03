@@ -28,6 +28,31 @@ export function divider(folder: FolderApi): void {
 	folder.addBlade({ view: 'separator' }).element.classList.add('tp-divider');
 }
 
+/** wraps a list binding's `<option>`s in `<optgroup>`s */
+export function groupOptions(
+	blade: { element: HTMLElement },
+	groups: readonly { label: string; names: readonly string[] }[]
+): void {
+	const select = blade.element.querySelector('select');
+	if (!select) {
+		return;
+	}
+	const options = [...select.options];
+	if (options.length !== groups.reduce((total, group) => total + group.names.length, 0)) {
+		return;
+	}
+	let start = 0;
+	for (const { label, names } of groups) {
+		const optgroup = document.createElement('optgroup');
+		optgroup.label = label;
+		for (const option of options.slice(start, start + names.length)) {
+			optgroup.appendChild(option);
+		}
+		select.appendChild(optgroup);
+		start += names.length;
+	}
+}
+
 const flashes = new WeakMap<{ title: string }, { original: string; timer?: ReturnType<typeof setTimeout> }>();
 
 /** temporarily replaces a button's caption (its `title`) with `text`, then restores it */

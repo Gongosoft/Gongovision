@@ -921,7 +921,13 @@ export const PALETTES: Record<string, PaletteLut> = {
 	...compileLuts(LOSPEC)
 };
 
-export const PALETTE_OPTIONS = Object.keys(PALETTES);
+export const PALETTE_GROUPS: readonly { label: string; names: readonly string[] }[] = [
+	{ label: 'classic', names: Object.keys(CLASSIC) },
+	{ label: 'original', names: Object.keys(ORIGINAL) },
+	{ label: 'lospec.com', names: Object.keys(LOSPEC) }
+];
+
+export const PALETTE_OPTIONS = PALETTE_GROUPS.flatMap((group) => group.names);
 
 export function paletteLut(name: string): PaletteLut {
 	return PALETTES[name] ?? PALETTES.cyan!;

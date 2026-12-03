@@ -2651,6 +2651,24 @@
 			"id": "01JJA9HYG875WVF02XX9JB6Y19",
 			"url": "https://cdn.7tv.app/emote/01JJA9HYG875WVF02XX9JB6Y19/4x.avif",
 			"ext": ".avif"
+		},
+		{
+			"name": "stuCube",
+			"id": "01M8V233NVJQA662SXWYBS3KFB",
+			"url": "https://cdn.7tv.app/emote/01M8V233NVJQA662SXWYBS3KFB/4x.avif",
+			"ext": ".avif"
+		},
+		{
+			"name": "wah",
+			"id": "01HCQEJKS00002DEFPPVJX99PY",
+			"url": "https://cdn.7tv.app/emote/01HCQEJKS00002DEFPPVJX99PY/4x.avif",
+			"ext": ".avif"
+		},
+		{
+			"name": "flesh",
+			"id": "01M8WAZY1WP4C8ZDK2EJJPZ4B3",
+			"url": "https://cdn.7tv.app/emote/01M8WAZY1WP4C8ZDK2EJJPZ4B3/4x.avif",
+			"ext": ".avif"
 		}
 	],
 	"bttv": [

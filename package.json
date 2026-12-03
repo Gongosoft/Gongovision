@@ -42,7 +42,7 @@
 		"@vueuse/core": "^15.0.0",
 		"@vueuse/router": "^15.0.0",
 		"@vueuse/shared": "^15.0.0",
-		"agents": "^0.31.0",
+		"agents": "^0.34.1",
 		"animejs": "^4.5.0",
 		"aws4fetch": "^1.0.20",
 		"blotter.js": "^0.1.0",

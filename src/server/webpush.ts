@@ -1,5 +1,5 @@
-import webpush from 'web-push';
 import { env } from 'cloudflare:workers';
+import { sendNotification, setVapidDetails, WebPushError } from 'web-push';
 import type { Notifications } from '@/server/notifications.ts';
 import type { NotificationPayload, PushRetryPayload, PushSubscription } from '@/types/notification.d.ts';
 
@@ -11,15 +11,15 @@ let initialized = false;
 /** `null` on success, otherwise the push service's status (0 when the request never completed) */
 async function send(sub: PushSubscription, payload: NotificationPayload): Promise<number | null> {
 	if (!initialized) {
-		webpush.setVapidDetails(env.VAPID_SUBJECT, env.VAPID_PUBLIC_KEY, env.VAPID_PRIVATE_KEY);
+		setVapidDetails(env.VAPID_SUBJECT, env.VAPID_PUBLIC_KEY, env.VAPID_PRIVATE_KEY);
 		initialized = true;
 	}
 
 	try {
-		await webpush.sendNotification(sub, JSON.stringify(payload));
+		await sendNotification(sub, JSON.stringify(payload));
 		return null;
 	} catch (error: unknown) {
-		return error instanceof webpush.WebPushError ? error.statusCode : 0;
+		return error instanceof WebPushError ? error.statusCode : 0;
 	}
 }
 

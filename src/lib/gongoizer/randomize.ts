@@ -95,11 +95,11 @@ function tame(params: GongoizerParams, changed?: Partial<GongoizerParams>): Part
 	if (params.flowMode > 0 && params.stripeHue) {
 		t.stripeHue = 0;
 	}
-	if (params.negative > 0 && params.glow > 0) {
-		t.glow = 0;
-	}
 	if (NO_DARK.has(params.palette) && params.glow > 0.4) {
 		t.glow = 0.4;
+	}
+	if (params.negative > 0 && params.glow > 0) {
+		t.glow = 0;
 	}
 	const soft =
 		Number(params.glow > 0) + Number(params.bloom > 0) + Number(params.blur > 0) + Number(params.trails > 0);

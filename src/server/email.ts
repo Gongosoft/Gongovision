@@ -1,8 +1,9 @@
 import isEmail from 'validator/lib/isEmail';
 import picBust from '@/assets/images/emotes/bttv/picBust.webp';
 import { env } from 'cloudflare:workers';
+import { htmlEscape } from 'escape-goat';
 import type { Notifications } from '@/server/notifications.ts';
-import type { SubscriptionResult } from '@/types/notification.d.ts';
+import type { NotificationPayload, SubscriptionResult } from '@/types/notification.d.ts';
 
 type EmailOpts = Omit<EmailMessageBuilder, 'from' | 'to'> & { to: string };
 
@@ -35,20 +36,19 @@ function confirmationEmail(email: string, token: string): EmailOpts {
 	};
 }
 
-function liveNotificationEmail(email: string, token: string): EmailOpts {
+function liveNotificationEmail(email: string, token: string, payload: NotificationPayload): EmailOpts {
 	const unsubscribeURL = `${BASE_URL}/notification/email/unsubscribe?email=${encodeURIComponent(email)}&token=${encodeURIComponent(token)}`;
 
 	return {
 		to: email,
-		subject: 'the pull of the gongo compels you',
+		subject: payload.title,
 		headers: {
 			'List-Unsubscribe': `<${unsubscribeURL}>`,
 			'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click'
 		},
 		html: `
-			<p>GreatSphynx just started streaming!</p>
-			<br />
-			<p><a href="${BASE_URL}/stream">WATCH NOW</a></p>
+			${payload.body ? `<p>${htmlEscape(payload.body)}</p><br />` : ''}
+			<p><a href="${BASE_URL}${payload.data.url}">WATCH NOW</a></p>
 			<br />
 			<p><small><a href="${unsubscribeURL}">unsubscribe</a></small></p>
 		`.trim()
@@ -109,11 +109,11 @@ function removeSubscription(agent: Notifications, email: string, token: string):
 	return { ok: true, message: 'unsubscribed successfully. you will no longer receive live notifications.' };
 }
 
-async function sendNotifications(agent: Notifications): Promise<void> {
+async function sendNotifications(agent: Notifications, payload: NotificationPayload): Promise<void> {
 	await Promise.allSettled(
 		agent.state.emailSubscriptions
 			.filter((s) => s.confirmed)
-			.map(async (s) => sendEmail(liveNotificationEmail(s.email, s.token)))
+			.map(async (s) => sendEmail(liveNotificationEmail(s.email, s.token, payload)))
 	);
 }
 

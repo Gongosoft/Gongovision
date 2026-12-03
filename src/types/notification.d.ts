@@ -14,6 +14,19 @@ export interface LiveBroadcastMessage {
 export interface PushRetryPayload {
 	endpoint: string;
 	payload: NotificationPayload;
+	/** sent by hand, so retries go out even while offline */
+	manual: boolean;
+}
+
+/** body of `POST /notification/send`; a blank title falls back to `LIVE_NOTIFICATION`'s */
+export interface NotificationSendRequest {
+	title?: string;
+	body?: string;
+}
+
+export interface NotificationSendResult {
+	ok: boolean;
+	message: string;
 }
 
 export interface PushSubscription {

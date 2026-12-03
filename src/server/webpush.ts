@@ -45,7 +45,7 @@ function removeSubscription(agent: Notifications, endpoint: string): void {
 	removeSubscriptions(agent, [endpoint]);
 }
 
-async function sendNotifications(agent: Notifications, payload: NotificationPayload): Promise<void> {
+async function sendNotifications(agent: Notifications, payload: NotificationPayload, manual = false): Promise<void> {
 	const results = await Promise.all(
 		agent.state.pushSubscriptions.map(async (sub) => ({ endpoint: sub.endpoint, status: await send(sub, payload) }))
 	);
@@ -62,7 +62,7 @@ async function sendNotifications(agent: Notifications, payload: NotificationPayl
 					await agent.schedule(
 						RETRY_SECONDS,
 						'retryPushNotification',
-						{ endpoint, payload } satisfies PushRetryPayload,
+						{ endpoint, payload, manual } satisfies PushRetryPayload,
 						{ idempotent: true }
 					);
 				}
@@ -75,7 +75,7 @@ async function sendNotifications(agent: Notifications, payload: NotificationPayl
 
 async function retryNotification(agent: Notifications, retry: PushRetryPayload): Promise<void> {
 	const sub = agent.state.pushSubscriptions.find((s) => s.endpoint === retry.endpoint);
-	if (!agent.state.live || !sub) {
+	if ((!retry.manual && !agent.state.live) || !sub) {
 		return;
 	}
 

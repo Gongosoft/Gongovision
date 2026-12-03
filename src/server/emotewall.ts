@@ -1,6 +1,6 @@
 import { ChatClient } from '@twurple/chat';
 import { DurableObject } from 'cloudflare:workers';
-import { verifyAccessToken } from '@/server/access.ts';
+import { isAccessAuthorized } from '@/server/access.ts';
 import { WallScheduler } from '@/lib/emotewall/scheduler.ts';
 import { emptyCatalog, listEmotes, loadCatalog } from '@/lib/emotewall/catalog.ts';
 import { parseEmotes, parseKappagenCommand, withHolidayZWE } from '@/lib/emotewall/parse.ts';
@@ -130,7 +130,7 @@ export class EmoteWall extends DurableObject<Env> {
 
 	/** `/emotewall/settings/edit`: replace the wall settings, gated with Access */
 	private async editRequest(request: Request): Promise<Response> {
-		if (!(await this.isEditor(request))) {
+		if (!(await isAccessAuthorized(request))) {
 			return Response.json({ error: 'InsufficientPermissions' }, { status: 403 });
 		}
 		if (request.method === 'GET') {
@@ -170,20 +170,6 @@ export class EmoteWall extends DurableObject<Env> {
 
 	private viewers(): number {
 		return this.ctx.getWebSockets().length;
-	}
-
-	private async isEditor(request: Request): Promise<boolean> {
-		const { hostname } = new URL(request.url);
-		if (hostname === 'localhost' || hostname === '127.0.0.1') {
-			return true;
-		}
-		const token = request.headers.get('Cf-Access-Jwt-Assertion');
-		const teamDomain = this.env.ACCESS_TEAM_DOMAIN;
-		const audience = this.env.ACCESS_AUD;
-		if (!token || !teamDomain || !audience) {
-			return false;
-		}
-		return verifyAccessToken(token, { teamDomain, audience });
 	}
 
 	private connectChat(): void {

@@ -1,3 +1,4 @@
+import { env } from 'cloudflare:workers';
 import { createRemoteJWKSet, jwtVerify } from 'jose';
 import type { JWTVerifyGetKey } from 'jose';
 
@@ -26,10 +27,24 @@ export async function verifyAccessToken(
 ): Promise<boolean> {
 	try {
 		const { payload } = await jwtVerify(token, keys ?? keysFor(teamDomain), { issuer: teamDomain, audience });
-		console.info('EmoteWall Access sign-in:', typeof payload.email === 'string' ? payload.email : 'unknown');
+		console.info('Access sign-in:', typeof payload.email === 'string' ? payload.email : 'unknown');
 		return true;
 	} catch (error) {
-		console.warn('EmoteWall Access token rejected:', error instanceof Error ? error.message : error);
+		console.warn('Access token rejected:', error instanceof Error ? error.message : error);
 		return false;
 	}
+}
+
+export async function isAccessAuthorized(request: Request): Promise<boolean> {
+	const { hostname } = new URL(request.url);
+	if (hostname === 'localhost' || hostname === '127.0.0.1') {
+		return true;
+	}
+	const token = request.headers.get('Cf-Access-Jwt-Assertion');
+	const teamDomain = env.ACCESS_TEAM_DOMAIN;
+	const audience = env.ACCESS_AUD;
+	if (!token || !teamDomain || !audience) {
+		return false;
+	}
+	return verifyAccessToken(token, { teamDomain, audience });
 }

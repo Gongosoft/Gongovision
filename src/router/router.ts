@@ -95,6 +95,12 @@ const router = createRouter({
 			meta: { menu: 'notifications' }
 		},
 		{
+			name: 'Notifications Admin',
+			path: '/notifications/admin',
+			component: async () => import('@/views/NotificationsAdmin.vue'),
+			meta: { diamond: true }
+		},
+		{
 			name: 'Stream',
 			path: '/stream',
 			component: async () => import('@/views/Stream.vue'),

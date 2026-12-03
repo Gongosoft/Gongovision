@@ -1,8 +1,10 @@
+import { z } from 'zod';
 import { Agent, callable } from 'agents';
 import { emailChannel } from '@/server/email.ts';
 import { pushChannel } from '@/server/webpush.ts';
 import { recordStreamEvent } from '@/server/rss.ts';
 import { discordChannel } from '@/server/discord.ts';
+import { isAccessAuthorized } from '@/server/access.ts';
 import { getOwncastLiveStatus } from '@/server/owncast.ts';
 import { getAngelThumpLiveStatus } from '@/server/angelthump.ts';
 import type { DiscordRetryPayload } from '@/types/discord.d.ts';
@@ -10,13 +12,35 @@ import type { StreamStatus, StreamStatusResponse } from '@/types/stream.d.ts';
 import type {
 	LiveBroadcastMessage,
 	NotificationPayload,
+	NotificationSendRequest,
+	NotificationSendResult,
 	NotificationState,
 	PushRetryPayload,
 	PushSubscription
 } from '@/types/notification.d.ts';
 
-function getPayload(): NotificationPayload {
-	return { ...LIVE_NOTIFICATION, timestamp: Date.now() };
+/** a blank title falls back to the stock one, a blank body is left out */
+const sendRequestSchema = z.object({
+	title: z
+		.string()
+		.trim()
+		.max(100)
+		.optional()
+		.transform((title) => title || LIVE_NOTIFICATION.title),
+	body: z
+		.string()
+		.trim()
+		.max(500)
+		.optional()
+		.transform((body) => body || undefined)
+}) satisfies z.ZodType<Pick<NotificationPayload, 'title' | 'body'>, NotificationSendRequest>;
+
+/** `body` is set even when absent from `content`, so a manual notification without one has none */
+function getPayload({
+	title,
+	body
+}: Pick<NotificationPayload, 'title' | 'body'> = LIVE_NOTIFICATION): NotificationPayload {
+	return { ...LIVE_NOTIFICATION, title, body, timestamp: Date.now() };
 }
 
 function emailParam(url: URL): string {
@@ -156,12 +180,11 @@ export class Notifications extends Agent<Env, NotificationState> {
 		}
 	}
 
-	private async notifyLive(): Promise<void> {
-		const payload = getPayload();
+	private async notifyLive(payload = getPayload(), manual = false): Promise<void> {
 		await Promise.allSettled([
-			discordChannel.sendNotifications(this),
-			pushChannel.sendNotifications(this, payload),
-			emailChannel.sendNotifications(this)
+			discordChannel.sendNotifications(this, payload, manual),
+			pushChannel.sendNotifications(this, payload, manual),
+			emailChannel.sendNotifications(this, payload)
 		]);
 
 		this.broadcast(
@@ -173,13 +196,40 @@ export class Notifications extends Agent<Env, NotificationState> {
 		);
 	}
 
-	/** `schedule()` callbacks are looked up by method name, so these stay on the class */
 	public async retryDiscordNotification(retry: DiscordRetryPayload): Promise<void> {
 		await discordChannel.retryNotification(this, retry);
 	}
 
 	public async retryPushNotification(retry: PushRetryPayload): Promise<void> {
 		await pushChannel.retryNotification(this, retry);
+	}
+
+	private async sendRequest(request: Request): Promise<Response> {
+		if (request.method !== 'POST') {
+			return new Response('Method Not Allowed', { status: 405, headers: { Allow: 'POST' } });
+		}
+		if (!(await isAccessAuthorized(request))) {
+			return Response.json({ ok: false, message: 'InsufficientPermissions' } satisfies NotificationSendResult, {
+				status: 403
+			});
+		}
+
+		const parsed = sendRequestSchema.safeParse(await request.json().catch(() => null));
+		if (!parsed.success) {
+			return Response.json(
+				{ ok: false, message: z.prettifyError(parsed.error) } satisfies NotificationSendResult,
+				{
+					status: 400
+				}
+			);
+		}
+
+		console.info('manual notification:', parsed.data);
+		await this.notifyLive(getPayload(parsed.data), true);
+
+		return Response.json({ ok: true, message: 'notification sent' } satisfies NotificationSendResult, {
+			headers: { 'Cache-Control': 'no-store' }
+		});
 	}
 
 	public override async onRequest(request: Request): Promise<Response> {
@@ -206,6 +256,10 @@ export class Notifications extends Agent<Env, NotificationState> {
 		if ((request.method === 'GET' || request.method === 'POST') && path.endsWith('/email/unsubscribe')) {
 			const result = emailChannel.removeSubscription(this, emailParam(url), tokenParam(url));
 			return new Response(result.message, { status: result.ok ? 200 : 400 });
+		}
+
+		if (request.method === 'POST' && path === '/notification/send') {
+			return this.sendRequest(request);
 		}
 
 		if (request.method === 'GET' && path.endsWith('/publickey')) {

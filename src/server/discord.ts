@@ -1,7 +1,7 @@
 import avatar_url from '@/assets/images/emotes/7tv/Gongor.avif?no-inline';
 import type { Notifications } from '@/server/notifications.ts';
-import type { SubscriptionResult } from '@/types/notification.d.ts';
 import type { DiscordDelivery, DiscordRetryPayload } from '@/types/discord.d.ts';
+import type { NotificationPayload, SubscriptionResult } from '@/types/notification.d.ts';
 import type { APIEmbed, RESTPostAPIWebhookWithTokenJSONBody, RESTRateLimit } from 'discord-api-types/v10';
 
 const WEBHOOK_REGEX =
@@ -33,11 +33,11 @@ function message(embed: APIEmbed): RESTPostAPIWebhookWithTokenJSONBody {
 	};
 }
 
-function liveMessage(occurredAt: number): RESTPostAPIWebhookWithTokenJSONBody {
+function liveMessage(payload: NotificationPayload, occurredAt: number): RESTPostAPIWebhookWithTokenJSONBody {
 	return message({
-		title: LIVE_NOTIFICATION.title,
-		url: `${BASE_URL}/${LIVE_NOTIFICATION.data.url}`,
-		description: LIVE_NOTIFICATION.body,
+		title: payload.title,
+		url: `${BASE_URL}${payload.data.url}`,
+		description: payload.body,
 		color: LIVE_COLOR,
 		timestamp: new Date(occurredAt).toISOString()
 	});
@@ -46,7 +46,7 @@ function liveMessage(occurredAt: number): RESTPostAPIWebhookWithTokenJSONBody {
 function confirmationMessage(): RESTPostAPIWebhookWithTokenJSONBody {
 	return message({
 		title: 'notifications enabled',
-		url: `${BASE_URL}/${LIVE_NOTIFICATION.data.url}`,
+		url: `${BASE_URL}${LIVE_NOTIFICATION.data.url}`,
 		description: 'yay',
 		color: LIVE_COLOR,
 		timestamp: new Date().toISOString()
@@ -130,8 +130,8 @@ async function testWebhook(url: string): Promise<DiscordDelivery> {
 	return deliver(url, confirmationMessage());
 }
 
-async function notifyWebhook(url: string, occurredAt: number): Promise<DiscordDelivery> {
-	return deliver(url, liveMessage(occurredAt));
+async function notifyWebhook(url: string, payload: NotificationPayload, occurredAt: number): Promise<DiscordDelivery> {
+	return deliver(url, liveMessage(payload, occurredAt));
 }
 
 function removeWebhooks(agent: Notifications, urls: string[]): void {
@@ -171,10 +171,10 @@ async function addSubscription(agent: Notifications, raw: string): Promise<Subsc
 	return { ok: true, message: 'Discord webhook registered!' };
 }
 
-async function sendNotifications(agent: Notifications): Promise<void> {
-	const occurredAt = Date.now();
+async function sendNotifications(agent: Notifications, payload: NotificationPayload, manual = false): Promise<void> {
+	const occurredAt = payload.timestamp ?? Date.now();
 	const results = await Promise.all(
-		agent.state.discordWebhooks.map(async (url) => ({ url, ...(await notifyWebhook(url, occurredAt)) }))
+		agent.state.discordWebhooks.map(async (url) => ({ url, ...(await notifyWebhook(url, payload, occurredAt)) }))
 	);
 
 	removeWebhooks(
@@ -189,7 +189,7 @@ async function sendNotifications(agent: Notifications): Promise<void> {
 					await agent.schedule(
 						retryIn,
 						'retryDiscordNotification',
-						{ url, occurredAt } satisfies DiscordRetryPayload,
+						{ url, occurredAt, payload, manual } satisfies DiscordRetryPayload,
 						{ idempotent: true }
 					);
 				}
@@ -201,11 +201,11 @@ async function sendNotifications(agent: Notifications): Promise<void> {
 }
 
 async function retryNotification(agent: Notifications, retry: DiscordRetryPayload): Promise<void> {
-	if (!agent.state.live || !agent.state.discordWebhooks.includes(retry.url)) {
+	if ((!retry.manual && !agent.state.live) || !agent.state.discordWebhooks.includes(retry.url)) {
 		return;
 	}
 
-	const result = await notifyWebhook(retry.url, retry.occurredAt);
+	const result = await notifyWebhook(retry.url, retry.payload, retry.occurredAt);
 	if (result.dead) {
 		removeWebhooks(agent, [retry.url]);
 	}

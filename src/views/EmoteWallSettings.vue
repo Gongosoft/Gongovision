@@ -3,8 +3,8 @@ import '@/styles/emotewall.css';
 import { useIdle } from '@vueuse/core';
 import { useEmoteWall } from '@/composables/useEmoteWall.ts';
 import { useTweakpaneDrag } from '@/composables/useTweakpaneDrag.ts';
-import { createPane, divider, flashTitle, hint, inlineButton, pretty } from '@/utils/tweakpane.ts';
 import { onBeforeUnmount, onMounted, reactive, ref, shallowRef, useTemplateRef, watch } from 'vue';
+import { createPane, divider, flashTitle, hint, inlineButton, pretty, setTitle } from '@/utils/tweakpane.ts';
 import {
 	applySettings,
 	DEFAULT_SETTINGS,
@@ -48,7 +48,6 @@ const { dragStyle, onPointerDownCapture, onClickCapture } = useTweakpaneDrag({
 
 let pane: Pane | null = null;
 let saveButton: ReturnType<Pane['addButton']> | null = null;
-let saveButtonInner: HTMLElement | null = null;
 let needsAuth = false;
 let settled = false;
 
@@ -154,18 +153,12 @@ function toSettings(form: Form): WallSettings {
 
 const form = reactive<Form>(toForm(DEFAULT_SETTINGS));
 
-/** marks the save button while edits are unpublished; the flash captions never overwrite it */
-function setDirty(value: boolean): void {
-	dirty.value = value;
-	saveButtonInner?.classList.toggle('dirty', value);
-}
-
 /** applies edits locally so the preview and this tab pick them up before saving */
 function push(): void {
 	const next = toSettings(form);
 	settings.value = next;
 	applySettings(next);
-	setDirty(true);
+	dirty.value = true;
 }
 
 function adopt(next: WallSettings): void {
@@ -178,7 +171,7 @@ function adopt(next: WallSettings): void {
 	Object.assign(form.kappaStyles, kappaStyles);
 	Object.assign(form, rest);
 	pane?.refresh();
-	setDirty(false);
+	dirty.value = false;
 }
 
 watch(serverSettings, (next) => {
@@ -245,7 +238,7 @@ async function save(): Promise<void> {
 		});
 		if (response.type === 'opaqueredirect' || response.status === 401 || response.status === 403) {
 			needsAuth = true;
-			flashTitle(saveButton, 'sign in');
+			setTitle(saveButton, 'sign in');
 			return;
 		}
 		if (!response.ok) {
@@ -455,7 +448,6 @@ onMounted(() => {
 	hint(display.addBinding(form, 'zoomOut', { label: 'zoom out' }), 'Animation when hiding an emote.');
 
 	saveButton = hint(pane.addButton({ title: 'save' }), 'Save these settings for the live wall.');
-	saveButtonInner = saveButton.element.querySelector<HTMLElement>('.tp-btnv_b');
 	saveButton.on('click', () => void save());
 
 	pane.on('change', push);
@@ -536,11 +528,6 @@ onBeforeUnmount(() => {
 		display: flex;
 		gap: 4px;
 		justify-content: flex-end;
-	}
-
-	& :deep(.tp-btnv_b.dirty) {
-		background: #e5b567;
-		color: #000;
 	}
 
 	& :deep(.ew-preview) {

@@ -47,6 +47,19 @@ export function flashTitle(target: { title: string } | null, text: string): void
 	flashes.set(target, state);
 }
 
+/** permanently replaces a button's caption (its `title`) with `text` */
+export function setTitle(target: { title: string } | null, text: string): void {
+	if (!target) {
+		return;
+	}
+	const state = flashes.get(target);
+	if (state) {
+		clearTimeout(state.timer);
+		flashes.delete(target);
+	}
+	target.title = text;
+}
+
 interface InlineButtonOptions {
 	/** tooltip and accessible name */
 	label: string;

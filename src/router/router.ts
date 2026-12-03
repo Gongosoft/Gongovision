@@ -80,7 +80,7 @@ const router = createRouter({
 			path: '/content/music/radio',
 			alias: ['/music/radio', '/radio'],
 			component: async () => import('@/views/Radio.vue'),
-			meta: { menu: 'radio', muted: true }
+			meta: { diamond: true, muted: true }
 		},
 		{
 			name: 'Neo Turf Masters',

@@ -20,8 +20,8 @@ import { useKonamiCode } from '@/composables/useKonamiCode.ts';
 
 const route = useRoute();
 const router = useRouter();
-const showDiamond = computed(() => Boolean(route.meta.menu));
 const isFullscreen = computed(() => Boolean(route.meta.fullscreen));
+const showDiamond = computed(() => Boolean(route.meta.menu ?? route.meta.diamond));
 
 const titles = new Set([
 	'aongo',

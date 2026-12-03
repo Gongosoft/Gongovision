@@ -1,6 +1,6 @@
 import type { Component } from 'vue';
 
-export type MenuName = 'home' | 'community' | 'content' | 'games' | 'music' | 'notifications' | 'radio' | 'youtube';
+export type MenuName = 'home' | 'community' | 'content' | 'games' | 'music' | 'notifications' | 'youtube';
 
 export interface MenuTileProps {
 	/** raw SVG (tinted with `fill`) or raster image */

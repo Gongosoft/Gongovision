@@ -109,7 +109,6 @@ const MENUS: Record<MenuName, MenuItem[]> = {
 		{ component: Emails },
 		{ component: DiscordWebhook }
 	],
-	radio: [],
 	youtube: [
 		{
 			icon: youtubeSVG,

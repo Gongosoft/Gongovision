@@ -70,7 +70,7 @@
 		"zod": "^4.6.7"
 	},
 	"devDependencies": {
-		"@bergbok/prettier-config": "^1.1.0",
+		"@bergbok/oxfmt-config": "^1.0.0",
 		"@cloudflare/vite-plugin": "^1.66.0",
 		"@tweakpane/core": "^2.0.5",
 		"@types/howler": "^2.2.13",

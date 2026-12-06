@@ -1,5 +1,5 @@
-import { env } from 'cloudflare:workers';
 import { Feed } from 'feed';
+import { env } from 'cloudflare:workers';
 import type { StreamEvent } from '@/types/stream.d.ts';
 
 const FEED_ITEMS = 50;

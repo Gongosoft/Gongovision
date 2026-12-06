@@ -54,6 +54,9 @@ import '@videojs/html/ui/status-indicator';
 import '@videojs/html/ui/status-indicator-value';
 import '@videojs/html/ui/seek-indicator';
 import '@videojs/html/ui/seek-indicator-value';
+import clipIcon from '@/assets/images/clip.svg?raw';
+import globeIcon from '@/assets/images/globe.svg?raw';
+import sleepIcon from '@/assets/images/sleep.svg?raw';
 import {
 	airPlayEnterIcon,
 	airPlayExitIcon,
@@ -81,10 +84,6 @@ import {
 	volumeLowIcon,
 	volumeOffIcon
 } from '@videojs/html/icons';
-
-import clipIcon from '@/assets/images/clip.svg?raw';
-import globeIcon from '@/assets/images/globe.svg?raw';
-import sleepIcon from '@/assets/images/sleep.svg?raw';
 
 registerIcons('default', {
 	'airplay-enter': airPlayEnterIcon,

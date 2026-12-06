@@ -5,8 +5,8 @@ import { useVolumeWheel } from '@/composables/useVolumeWheel.ts';
 import { useMediaSession } from '@/composables/useMediaSession.ts';
 import { get, useEventListener, useLocalStorage } from '@vueuse/core';
 import { computed, nextTick, onMounted, onUnmounted, ref, useTemplateRef, watch } from 'vue';
-import type { LiveAudioPlayerElement } from '@videojs/html/live-audio';
 import type { ApiSong } from '@/types/azuracast.d.ts';
+import type { LiveAudioPlayerElement } from '@videojs/html/live-audio';
 
 const {
 	src,

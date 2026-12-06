@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import '@videojs/html/media/hlsjs-video';
-import ShaderText from '@/components/ShaderText.vue';
 import Background from '@/components/Background.vue';
+import ShaderText from '@/components/ShaderText.vue';
 import DiamondBorder from '@/components/DiamondBorder.vue';
 import { RouterLink, useRoute } from 'vue-router';
 import { computed, ref, useTemplateRef } from 'vue';

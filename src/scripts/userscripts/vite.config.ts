@@ -1,6 +1,6 @@
+import monkey from 'vite-plugin-monkey';
 import { resolve } from 'path';
 import { defineConfig } from 'vite-plus';
-import monkey from 'vite-plugin-monkey';
 
 const ᱻ = resolve(import.meta.dirname, '../../..');
 

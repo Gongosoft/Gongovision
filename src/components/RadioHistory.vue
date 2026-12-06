@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import closeSVG from '@/assets/images/window-close.svg?raw';
-import { formatTimeAgo, get, useIntervalFn, useNow } from '@vueuse/core';
 import { useTemplateRef, watch } from 'vue';
+import { formatTimeAgo, get, useIntervalFn, useNow } from '@vueuse/core';
 import type { ApiNowPlayingSongHistory, ApiSong } from '@/types/azuracast.d.ts';
 
 defineProps<{ history: ApiNowPlayingSongHistory[] }>();

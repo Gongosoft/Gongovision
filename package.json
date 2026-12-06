@@ -82,6 +82,7 @@
 		"@vitejs/plugin-vue": "^6.0.10",
 		"@vue/tsconfig": "^0.9.1",
 		"discord-api-types": "^0.38.57",
+		"eslint-plugin-perfectionist": "^5.14.0",
 		"lightningcss": "^1.33.0",
 		"typescript": "~6.0.0",
 		"unplugin-fonts": "^2.1.0",

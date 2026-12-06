@@ -14,7 +14,10 @@ export default {
 		vue: true
 	},
 	ignorePatterns: ['**/*.js', '**/*.jsx', '**/*.mjs', '/public/'],
-	jsPlugins: [{ name: 'vite-plus', specifier: 'vite-plus/oxlint-plugin' }],
+	jsPlugins: [
+		{ name: 'perfectionist', specifier: 'eslint-plugin-perfectionist' },
+		{ name: 'vite-plus', specifier: 'vite-plus/oxlint-plugin' }
+	],
 	options: {
 		maxWarnings: 42,
 		typeAware: true,
@@ -124,6 +127,16 @@ export default {
 		'oxc/no-async-await': 'off',
 		'oxc/no-optional-chaining': 'off',
 		'oxc/no-rest-spread-properties': 'off',
+		'perfectionist/sort-imports': [
+			'error',
+			{
+				type: 'line-length',
+				order: 'asc',
+				fallbackSort: { type: 'alphabetical' },
+				groups: ['side-effect-import', ['default-import', 'wildcard-import'], 'named-import', 'type-import'],
+				newlinesBetween: 0
+			}
+		],
 		'typescript/no-non-null-assertion': 'off',
 		'typescript/no-unsafe-type-assertion': 'off',
 		'unicorn/filename-case': 'off',

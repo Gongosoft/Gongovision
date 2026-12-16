@@ -2681,6 +2681,18 @@
 			"id": "01JQTZV13HM6F98G73W5YFXDBT",
 			"url": "https://cdn.7tv.app/emote/01JQTZV13HM6F98G73W5YFXDBT/4x.avif",
 			"ext": ".avif"
+		},
+		{
+			"name": "nod",
+			"id": "01KKXRTG06N25N2QEE9NTJ9D1M",
+			"url": "https://cdn.7tv.app/emote/01KKXRTG06N25N2QEE9NTJ9D1M/4x.avif",
+			"ext": ".avif"
+		},
+		{
+			"name": "BOTTING",
+			"id": "01M2R5DPRZKCSKJ3R4KQ1BWDR4",
+			"url": "https://cdn.7tv.app/emote/01M2R5DPRZKCSKJ3R4KQ1BWDR4/4x.avif",
+			"ext": ".avif"
 		}
 	],
 	"bttv": [

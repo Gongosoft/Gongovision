@@ -137,6 +137,14 @@ export default {
 			return agentResponse;
 		}
 
-		return env.ASSETS.fetch(request);
+		// with not_found_handling = 'none', requests that match no file end up here
+		if (pathname.startsWith('/assets/')) {
+			// a build file that doesn't exist (an old chunk, or one not deployed yet): a 404 browsers won't keep,
+			// instead of index.html cached as the file for a year by the /assets/* rule in _headers
+			return new Response('Not Found', { status: 404, headers: { 'Cache-Control': 'no-store' } });
+		}
+
+		// every other path is a client-side route
+		return env.ASSETS.fetch(new Request(new URL('/', request.url), request));
 	}
 } satisfies ExportedHandler<Env>;

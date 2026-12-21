@@ -137,7 +137,12 @@ export default {
 			return agentResponse;
 		}
 
-		// with not_found_handling = 'none', requests that match no file end up here
+		// files and _redirects rules first; with not_found_handling = 'none' a miss comes back as a 404
+		const asset = await env.ASSETS.fetch(request);
+		if (asset.status !== 404) {
+			return asset;
+		}
+
 		if (pathname.startsWith('/assets/')) {
 			// a build file that doesn't exist (an old chunk, or one not deployed yet): a 404 browsers won't keep,
 			// instead of index.html cached as the file for a year by the /assets/* rule in _headers

@@ -18,10 +18,9 @@ run_worker_first = [
 	'/osmo',
 	'/r2/*',
 	'/rss/*',
-	'/stream/direct',
 	'/stream/info',
 	'/stream/m3u',
-	'/stream/m3u8*',
+	'/stream/m3u8',
 	'/stream/rss',
 	'/stream/status',
 	'/stream/xmltv',
@@ -52,10 +51,6 @@ bindings = [
 [exports]
 Notifications = { type = 'durable-object', storage = 'sqlite' }
 EmoteWall = { type = 'durable-object', storage = 'sqlite' }
-
-[[kv_namespaces]]
-binding = 'KV'
-id = '4e0458fae76f460f88bee380c18be69d'
 
 [observability]
 logs = { enabled = true }
@@ -142,10 +137,6 @@ bindings = [
 	{ name = 'CALLOFTHEGONGO', class_name = 'Notifications' },
 	{ name = 'EMOTEWALL', class_name = 'EmoteWall' },
 ]
-
-[[previews.kv_namespaces]]
-binding = 'KV'
-id = '4e0458fae76f460f88bee380c18be69d'
 
 [[previews.r2_buckets]]
 binding = 'R2'

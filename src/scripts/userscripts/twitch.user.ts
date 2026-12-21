@@ -11,7 +11,6 @@ const AVATAR_IMAGE = avatarImage;
 const STREAM_URL = 'https://gongo.tv/stream';
 const STREAM_INFO_URL = 'https://gongo.tv/stream/info';
 const OWNCAST_THUMBNAIL = `${OWNCAST.HOST}/thumbnail.jpg`;
-const FALLBACK_THUMBNAIL = `https://thumbnail.angelthump.com/thumbnails/${ANGELTHUMP.CHANNEL}.jpeg`;
 
 const CARD_ID = 'gongo-live-card';
 const ICON_ID = 'gongo-live-icon';
@@ -89,23 +88,16 @@ let lastPath = window.location.pathname;
  * status helpers
  */
 function isLive(status: StreamInfoResponse): boolean {
-	return status.owncast?.online === true || Boolean(status.angelthump);
+	return status.owncast?.online === true;
 }
 
 function streamTitle(status: StreamInfoResponse): string {
-	return status.owncast?.streamTitle || status.angelthump?.user.title || 'GONGO';
+	return status.owncast?.streamTitle || 'GONGO';
 }
 
-function thumbnailURL(status: StreamInfoResponse): string {
-	const url =
-		status.owncast?.online === true ? OWNCAST_THUMBNAIL : (status.angelthump?.thumbnail_url ?? FALLBACK_THUMBNAIL);
-	try {
-		const thumbnail = new URL(url);
-		thumbnail.searchParams.set('t', String(checkedAt));
-		return thumbnail.toString();
-	} catch {
-		return url;
-	}
+// only shown while live, so it's always Owncast's
+function thumbnailURL(): string {
+	return `${OWNCAST_THUMBNAIL}?t=${checkedAt}`;
 }
 
 /**
@@ -215,7 +207,7 @@ function fillCard(): void {
 		return;
 	}
 	const thumbnail = document.querySelector<HTMLImageElement>(CARD_THUMBNAIL);
-	const src = thumbnailURL(stream);
+	const src = thumbnailURL();
 	if (thumbnail && thumbnail.getAttribute('src') !== src) {
 		thumbnail.src = src;
 	}

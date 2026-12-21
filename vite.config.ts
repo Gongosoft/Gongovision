@@ -26,21 +26,6 @@ export default defineConfig({
 		chunkSizeWarningLimit: 6969
 	},
 	define: {
-		ANGELTHUMP: JSON.stringify({
-			API: 'https://api.angelthump.com/v3',
-			CDN: {
-				amsterdam: { label: 'Amsterdam', subdomain: 'ams1' },
-				frankfurt: { label: 'Frankfurt', subdomain: 'fra1' },
-				newyork: { label: 'New York', subdomain: 'nyc1' },
-				sanfrancisco: { label: 'San Francisco', subdomain: 'sfo1' },
-				singapore: { label: 'Singapore', subdomain: 'sgp1' }
-			},
-			CHANNEL: 'greatsphynx',
-			IDENTIFIER: 'SwnpX0RnA99YdRj0SPqs',
-			PLAYER: 'https://player.angelthump.com',
-			VIGOR: 'https://vigor.angelthump.com',
-			WS: 'wss://uws.angelthump.com/ws'
-		}),
 		AZURACAST: JSON.stringify({
 			HOST: 'https://radio.gongo.tv',
 			STATION: 'gongo'

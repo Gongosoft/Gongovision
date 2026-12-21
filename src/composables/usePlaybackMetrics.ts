@@ -1,8 +1,7 @@
 // https://github.com/owncast/owncast/blob/develop/web/components/video/metrics/playback.js
-import { computed, onBeforeUnmount, toValue, watch } from 'vue';
-import { get, useEventListener, useIntervalFn } from '@vueuse/core';
+import { onBeforeUnmount, toValue } from 'vue';
+import { useEventListener, useIntervalFn } from '@vueuse/core';
 import type { MaybeRefOrGetter } from 'vue';
-import type { StreamSource } from '@/types/stream.d.ts';
 
 const REPORT_INTERVAL_MS = 10_000;
 const MAX_LATENCY_MS = 100_000;
@@ -28,12 +27,8 @@ export interface MetricsMediaElement extends HTMLElement {
 	readonly error: MediaError | null;
 }
 
-export function usePlaybackMetrics(
-	element: MaybeRefOrGetter<MetricsMediaElement | null>,
-	source: MaybeRefOrGetter<StreamSource>
-): { sessionID: string } {
+export function usePlaybackMetrics(element: MaybeRefOrGetter<MetricsMediaElement | null>): { sessionID: string } {
 	const sessionID = crypto.randomUUID();
-	const active = computed(() => toValue(source) === 'owncast');
 
 	let hasStartedPlaying = false;
 	let isStalled = false;
@@ -133,7 +128,7 @@ export function usePlaybackMetrics(
 	}
 
 	function onBuffering(): void {
-		if (!get(active) || !hasStartedPlaying || toValue(element)?.seeking || isStalled) {
+		if (!hasStartedPlaying || toValue(element)?.seeking || isStalled) {
 			return;
 		}
 		isStalled = true;
@@ -141,9 +136,6 @@ export function usePlaybackMetrics(
 	}
 
 	useEventListener(element, 'playing', () => {
-		if (!get(active)) {
-			return;
-		}
 		setEngine(toValue(element)?.engine ?? null);
 		const firstPlay = !hasStartedPlaying;
 		hasStartedPlaying = true;
@@ -154,23 +146,17 @@ export function usePlaybackMetrics(
 	});
 
 	useEventListener(element, 'pause', () => {
-		if (!get(active) || toValue(element)?.ended) {
+		if (toValue(element)?.ended) {
 			return;
 		}
 		void sendReport('ps', { sta: 'a' });
 	});
 
 	useEventListener(element, 'ended', () => {
-		if (!get(active)) {
-			return;
-		}
 		void sendReport('ps', { sta: 'e' });
 	});
 
 	useEventListener(element, 'error', () => {
-		if (!get(active)) {
-			return;
-		}
 		const code = toValue(element)?.error?.code;
 		void sendReport('e', code === undefined ? {} : { ec: String(code) });
 	});
@@ -184,7 +170,7 @@ export function usePlaybackMetrics(
 
 	useIntervalFn(() => {
 		const media = toValue(element);
-		if (!get(active) || !hasStartedPlaying || !media) {
+		if (!hasStartedPlaying || !media) {
 			return;
 		}
 		if (media.paused) {
@@ -204,12 +190,6 @@ export function usePlaybackMetrics(
 		downloadMs = 0;
 		downloadCount = 0;
 	}
-
-	watch(active, (value) => {
-		if (!value) {
-			stop();
-		}
-	});
 
 	onBeforeUnmount(stop);
 

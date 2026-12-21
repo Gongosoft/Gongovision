@@ -1,14 +1,12 @@
 import { useLocalStorage } from '@vueuse/core';
-import { computed, onMounted, onUnmounted, toValue } from 'vue';
+import { onMounted, onUnmounted, toValue } from 'vue';
+import type { MaybeRefOrGetter } from 'vue';
 import type { VideoPlayerStore } from '@videojs/html';
-import type { StreamSource } from '@/types/stream.d.ts';
-import type { MaybeRefOrGetter, WritableComputedRef } from 'vue';
 
 interface PlayerSettings {
 	volume: number;
 	muted: boolean;
 	quality: string;
-	source: StreamSource;
 }
 
 interface PlayerElement {
@@ -22,8 +20,7 @@ const settings = useLocalStorage<PlayerSettings>(
 	{
 		volume: 1,
 		muted: false,
-		quality: 'auto',
-		source: 'owncast'
+		quality: 'auto'
 	},
 	{ writeDefaults: false }
 );
@@ -39,15 +36,6 @@ function hasStoredSettings(): boolean {
 function selectedQuality(renditions: VideoRendition[]): string {
 	const selected = renditions.find((rendition) => rendition.selected);
 	return selected?.id ?? 'auto';
-}
-
-export function useStreamSourceSetting(): WritableComputedRef<StreamSource> {
-	return computed({
-		get: () => settings.value.source ?? 'owncast',
-		set: (value) => {
-			settings.value.source = value;
-		}
-	});
 }
 
 export function usePlayerSettings(player: MaybeRefOrGetter<PlayerElement | null>): void {

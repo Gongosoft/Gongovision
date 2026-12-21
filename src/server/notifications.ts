@@ -6,7 +6,6 @@ import { recordStreamEvent } from '@/server/rss.ts';
 import { discordChannel } from '@/server/discord.ts';
 import { isAccessAuthorized } from '@/server/access.ts';
 import { getOwncastLiveStatus } from '@/server/owncast.ts';
-import { getAngelThumpLiveStatus } from '@/server/angelthump.ts';
 import type { DiscordRetryPayload } from '@/types/discord.d.ts';
 import type { StreamStatus, StreamStatusResponse } from '@/types/stream.d.ts';
 import type {
@@ -60,92 +59,31 @@ export class Notifications extends Agent<Env, NotificationState> {
 		emailSubscriptions: []
 	};
 
-	private ws: WebSocket | null = null;
-	private reconnectTimer: ReturnType<typeof setTimeout> | null = null;
-	private angelthumpLive: boolean | null = null;
 	private owncastLive: boolean | null = null;
 
 	private get liveStatus(): StreamStatus | null {
-		if (this.angelthumpLive === null && this.owncastLive === null) {
+		if (this.owncastLive === null) {
 			return null;
 		}
-		return this.angelthumpLive === true || this.owncastLive === true ? 'online' : 'offline';
+		return this.owncastLive ? 'online' : 'offline';
 	}
 
 	public override async onStart(): Promise<void> {
 		await this.pollStreams();
-		this.openWebSocket();
 		await this.scheduleEvery(60, 'pollStreams');
 	}
 
-	private openWebSocket(): void {
-		this.closeWebSocket();
-		this.ws = new WebSocket(ANGELTHUMP.WS);
-
-		this.ws.addEventListener('open', () => {
-			this.ws!.send(JSON.stringify({ action: 'subscribe', channel: ANGELTHUMP.CHANNEL }));
-		});
-
-		this.ws.addEventListener('message', (event) => {
-			if (typeof event.data !== 'string') {
-				return;
-			}
-			try {
-				const data = JSON.parse(event.data) as { action: string; live?: boolean };
-				if (data.action === 'live') {
-					this.angelthumpLive = data.live === true;
-					void this.onLiveChange('ws');
-				}
-			} catch {
-				/*_*/
-			}
-		});
-
-		this.ws.addEventListener('close', () => {
-			this.ws = null;
-			this.scheduleReconnect();
-		});
-
-		this.ws.addEventListener('error', () => {
-			this.ws?.close();
-		});
-	}
-
-	private closeWebSocket(): void {
-		if (this.reconnectTimer !== null) {
-			clearTimeout(this.reconnectTimer);
-			this.reconnectTimer = null;
-		}
-		if (this.ws) {
-			this.ws.close();
-			this.ws = null;
-		}
-	}
-
-	private scheduleReconnect(): void {
-		if (this.reconnectTimer !== null) {
-			return;
-		}
-		this.reconnectTimer = setTimeout(() => {
-			this.reconnectTimer = null;
-			this.openWebSocket();
-		}, 5000);
-	}
-
+	// scheduleEvery stores this name, so renaming it would orphan the existing schedule
 	public async pollStreams(): Promise<void> {
-		const [angelthumpLive, owncastLive] = await Promise.all([getAngelThumpLiveStatus(), getOwncastLiveStatus()]);
-
-		if ((this.ws === null || this.angelthumpLive === null) && angelthumpLive !== null) {
-			this.angelthumpLive = angelthumpLive;
-		}
+		const owncastLive = await getOwncastLiveStatus();
 		if (owncastLive !== null) {
 			this.owncastLive = owncastLive;
 		}
 
-		await this.onLiveChange('poll');
+		await this.onLiveChange();
 	}
 
-	private async onLiveChange(source: 'ws' | 'poll'): Promise<void> {
+	private async onLiveChange(): Promise<void> {
 		const status = this.liveStatus;
 		if (status === null || this.state.live === (status === 'online')) {
 			return;
@@ -155,15 +93,13 @@ export class Notifications extends Agent<Env, NotificationState> {
 		console.info('onLiveChange:', {
 			from: this.state.live,
 			to: live,
-			source,
-			angelthumpLive: this.angelthumpLive,
 			owncastLive: this.owncastLive
 		});
 		const now = Date.now();
 		const reconnected = live && now - this.state.lastOfflineAt < 3 * 60_000;
 		this.setState({ ...this.state, live, lastOfflineAt: live ? this.state.lastOfflineAt : now });
 
-		await this.recordLiveFeedEvent(status, source);
+		await this.recordLiveFeedEvent(status);
 
 		if (reconnected) {
 			console.info('back online within the reconnect window, not notifying');
@@ -172,9 +108,9 @@ export class Notifications extends Agent<Env, NotificationState> {
 		}
 	}
 
-	private async recordLiveFeedEvent(status: StreamStatus, source: 'ws' | 'poll'): Promise<void> {
+	private async recordLiveFeedEvent(status: StreamStatus): Promise<void> {
 		try {
-			await recordStreamEvent(this.env.DB, { status, source, occurredAt: Date.now() });
+			await recordStreamEvent(this.env.DB, { status, source: 'poll', occurredAt: Date.now() });
 		} catch (error) {
 			console.error('recordStreamEvent failed:', error);
 		}
@@ -308,7 +244,7 @@ export class Notifications extends Agent<Env, NotificationState> {
 
 	@callable()
 	public getStreamStatus(): StreamStatusResponse {
-		return { live: this.state.live, angelthump: this.angelthumpLive, owncast: this.owncastLive };
+		return { live: this.state.live, owncast: this.owncastLive };
 	}
 
 	@callable()

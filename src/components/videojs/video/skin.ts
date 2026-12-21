@@ -55,7 +55,6 @@ import '@videojs/html/ui/status-indicator-value';
 import '@videojs/html/ui/seek-indicator';
 import '@videojs/html/ui/seek-indicator-value';
 import clipIcon from '@/assets/images/clip.svg?raw';
-import globeIcon from '@/assets/images/globe.svg?raw';
 import sleepIcon from '@/assets/images/sleep.svg?raw';
 import {
 	airPlayEnterIcon,
@@ -79,7 +78,6 @@ import {
 	speechIcon,
 	speedIcon,
 	spinnerIcon,
-	switchesIcon,
 	volumeHighIcon,
 	volumeLowIcon,
 	volumeOffIcon
@@ -98,7 +96,6 @@ registerIcons('default', {
 	'fullscreen-enter': fullscreenEnterIcon,
 	'fullscreen-exit': fullscreenExitIcon,
 	'gear': gearIcon,
-	'globe': globeIcon,
 	'pause': pauseIcon,
 	'pip-enter': pipEnterIcon,
 	'pip-exit': pipExitIcon,
@@ -109,7 +106,6 @@ registerIcons('default', {
 	'speech': speechIcon,
 	'speed': speedIcon,
 	'spinner': spinnerIcon,
-	'switches': switchesIcon,
 	'volume-high': volumeHighIcon,
 	'volume-low': volumeLowIcon,
 	'volume-off': volumeOffIcon

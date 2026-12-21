@@ -1,16 +1,11 @@
 // https://github.com/owncast/owncast/blob/develop/web/components/video/viewer-ping.ts
-import { computed, toValue, watch } from 'vue';
-import { get, useEventListener, useFetch, useIntervalFn } from '@vueuse/core';
+import { toValue } from 'vue';
+import { useEventListener, useFetch, useIntervalFn } from '@vueuse/core';
 import type { MaybeRefOrGetter } from 'vue';
-import type { StreamSource } from '@/types/stream.d.ts';
 
 const PING_INTERVAL_MS = 4000;
 
-export function useWatchingStream(
-	element: MaybeRefOrGetter<HTMLElement | null>,
-	source: MaybeRefOrGetter<StreamSource>
-): void {
-	const active = computed(() => toValue(source) === 'owncast');
+export function useWatchingStream(element: MaybeRefOrGetter<HTMLElement | null>): void {
 	const { execute } = useFetch(`${OWNCAST.HOST}/api/ping`, { immediate: false });
 
 	const { pause, resume } = useIntervalFn(
@@ -26,17 +21,7 @@ export function useWatchingStream(
 		}
 	);
 
-	useEventListener(element, 'playing', () => {
-		if (get(active)) {
-			resume();
-		}
-	});
+	useEventListener(element, 'playing', resume);
 
 	useEventListener(element, ['pause', 'ended', 'emptied'], pause);
-
-	watch(active, (value) => {
-		if (!value) {
-			pause();
-		}
-	});
 }

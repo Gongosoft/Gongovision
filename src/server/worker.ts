@@ -3,10 +3,9 @@ import { writeM3U } from '@iptv/playlist';
 import { routeAgentRequest } from 'agents';
 import { getXMLTV } from '@/server/xmltv.ts';
 import { handleStreamRssRequest } from '@/server/rss.ts';
+import { getOwncastStreamInfo } from '@/server/owncast.ts';
 import { handleFreshRssRequest } from '@/server/freshrss.ts';
 import { handleB2Request, listObjects } from '@/server/b2.ts';
-import { getOwncastLiveStatus, getOwncastStreamInfo } from '@/server/owncast.ts';
-import { getAngelThumpM3U8, getAngelThumpStreamInfo } from '@/server/angelthump.ts';
 import type { StreamInfoResponse } from '@/types/stream.d.ts';
 
 export { Notifications } from '@/server/notifications.ts';
@@ -77,40 +76,28 @@ export default {
 
 		switch (pathname) {
 			case '/stream/info': {
-				const [owncast, angelthump] = await Promise.all([getOwncastStreamInfo(), getAngelThumpStreamInfo()]);
-				return Response.json({ owncast, angelthump } satisfies StreamInfoResponse, {
+				const owncast = await getOwncastStreamInfo();
+				return Response.json({ owncast } satisfies StreamInfoResponse, {
 					headers: { 'Cache-Control': 'public, max-age=30' }
 				});
 			}
 			case '/stream/m3u': {
 				const { origin } = new URL(request.url);
 				const body = writeM3U({
-					channels: [
-						{ name: 'GreatSphynx (AngelThump)', url: `${origin}/stream/m3u8` },
-						{ name: 'GreatSphynx (Owncast)', url: `${OWNCAST.HOST}/hls/stream.m3u8` }
-					]
+					channels: [{ name: 'GreatSphynx', url: `${origin}/stream/m3u8` }]
 				});
 				return new Response(body, {
 					headers: { 'Content-Type': 'application/vnd.apple.mpegurl', 'Cache-Control': 'no-store' }
 				});
 			}
+			// kept as a stable address for IPTV apps and saved links
 			case '/stream/m3u8': {
-				if ((await getOwncastLiveStatus()) === true) {
-					return new Response(null, {
-						status: 307,
-						headers: {
-							'Location': `${OWNCAST.HOST}/hls/stream.m3u8`,
-							'Cache-Control': 'no-store'
-						}
-					});
-				}
-				const region = new URL(request.url).searchParams.get('region');
-				const manifest = await getAngelThumpM3U8(request, region);
-				if (manifest === null) {
-					return new Response(null, { status: 502 });
-				}
-				return new Response(manifest, {
-					headers: { 'Content-Type': 'application/vnd.apple.mpegurl', 'Cache-Control': 'no-store' }
+				return new Response(null, {
+					status: 307,
+					headers: {
+						'Location': `${OWNCAST.HOST}/hls/stream.m3u8`,
+						'Cache-Control': 'no-store'
+					}
 				});
 			}
 			case '/stream/rss': {

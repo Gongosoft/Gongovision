@@ -14,7 +14,6 @@ export default defineConfig({
 		}
 	},
 	define: {
-		ANGELTHUMP: JSON.stringify({ CHANNEL: 'greatsphynx' }),
 		OWNCAST: JSON.stringify({ HOST: 'https://live.gongo.tv' })
 	},
 	plugins: [
@@ -36,7 +35,7 @@ export default defineConfig({
 				'noframes': true,
 				'run-at': 'document-idle',
 				'updateURL': 'https://gongo.tv/userscripts/gongo-twitch.user.js',
-				'version': '3.0'
+				'version': '3.1'
 			}
 		})
 	],

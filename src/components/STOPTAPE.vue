@@ -8,14 +8,16 @@ import { useStreamSource } from '@/composables/useStreamSource.ts';
 const { refresh } = useStreamSource();
 
 const root = useTemplateRef<HTMLElement>('root');
-const { width } = useElementSize(root);
+const { width, height } = useElementSize(root);
 
 /**
- * VCR OSD is only crisp at whole multiples of 10.24px: the biggest that fits OFFLINE (7 glyphs of 0.6em, plus
- * ShaderText's 32px padding) in 80% of the width, between 30.72px and 122.88px
+ * VCR OSD is only crisp at whole multiples of 10.24px: the biggest that fits OFFLINE in 80% of the width (7 glyphs
+ * of 0.6em plus ShaderText's 32px padding) and of the height (1.5 leading plus 16px), between 30.72px and 122.88px
  */
 const fontSize = computed(() => {
-	const steps = Math.floor((get(width) * 0.8 - 32) / (7 * 0.6) / 10.24);
+	const byWidth = (get(width) * 0.8 - 32) / (7 * 0.6);
+	const byHeight = (get(height) * 0.8 - 16) / 1.5;
+	const steps = Math.floor(Math.min(byWidth, byHeight) / 10.24);
 	return Math.min(12, Math.max(3, steps)) * 10.24;
 });
 </script>

@@ -392,7 +392,14 @@ useEventListener(window, 'keydown', (event: KeyboardEvent) => {
 	align-items: center;
 	background: rgba(8, 0, 20, 0.62);
 	display: flex;
-	font-family: 'VCR OSD', monospace;
+	/* each theme uses two of the site's fonts: one for the schedule, one for the title or the small print */
+	--g-font: 'VCR OSD';
+	--g-font-title: var(--g-font);
+	--g-font-note: 'RuneScape Bold';
+	/* RuneScape draws small: the small print is an eighth larger to match */
+	--g-note-size: 1.125em;
+
+	font-family: var(--g-font), monospace;
 	/* the layout follows the player's size, not the screen's: on a phone in landscape the player is narrow */
 	container-type: size;
 	inset: 0;
@@ -449,6 +456,10 @@ useEventListener(window, 'keydown', (event: KeyboardEvent) => {
 	gap: 0.5em;
 	letter-spacing: 0.08em;
 	min-width: 0;
+}
+
+.brand-name {
+	font-family: var(--g-font-title), monospace;
 }
 
 .theme-button {
@@ -535,7 +546,8 @@ useEventListener(window, 'keydown', (event: KeyboardEvent) => {
 
 	&.intermission {
 		color: var(--g-muted);
-		font-size: 14px;
+		font-family: var(--g-font-note), monospace;
+		font-size: var(--g-note-size);
 		padding-bottom: 0.2em;
 		padding-top: 0.2em;
 	}
@@ -590,7 +602,8 @@ useEventListener(window, 'keydown', (event: KeyboardEvent) => {
 	color: var(--g-muted);
 	display: flex;
 	flex-wrap: wrap;
-	font-size: 14px;
+	font-family: var(--g-font-note), monospace;
+	font-size: var(--g-note-size);
 	gap: 0.25em 1.5em;
 	justify-content: space-between;
 	padding: 0.45em 0.75em;
@@ -773,8 +786,16 @@ useEventListener(window, 'keydown', (event: KeyboardEvent) => {
 	}
 }
 
+/* Gongo neon */
+.tv-guide[data-theme='gongo'] {
+	--g-font-title: 'Trek Text Beijing';
+	--g-font-note: 'Trek Text Beijing';
+	--g-note-size: 1em;
+}
+
 /* Gongo dusk: Gongo neon in the colours Dark Reader gave it */
 .tv-guide[data-theme='gongo-dusk'] {
+	--g-font-title: 'RuneScape Bold';
 	--c-top: #1b1230;
 	--c-bg: #130d20;
 	--c-text: #e8e6e3;
@@ -787,6 +808,30 @@ useEventListener(window, 'keydown', (event: KeyboardEvent) => {
 }
 
 /* ------------------------------------------------------------------ classic Mac OS themes */
+
+/* fonts: bold pixel type like the classic Mac's system font, unless the theme picks its own */
+.tv-guide[data-family='kaleidoscope'] {
+	--g-font: 'RuneScape Bold';
+	--g-font-note: 'RuneScape';
+}
+
+.tv-guide[data-theme='q-s-nite'] {
+	--g-font: 'VCR OSD';
+	--g-font-note: 'RuneScape Bold';
+}
+
+.tv-guide[data-theme='rifttech-2-0'] {
+	--g-font: 'Trek Text Beijing';
+	--g-font-title: 'Trek Titles Final Frontier';
+	--g-font-note: 'Trek Titles Final Frontier';
+	--g-note-size: 1em;
+}
+
+.tv-guide[data-theme='royalty'] {
+	--g-font-title: 'Trek Titles Movie 1';
+	--g-font-note: 'Trek Titles Movie 1';
+	--g-note-size: 1em;
+}
 
 /*
  * Drawn the way the Stream Manager panel draws them (its panel/theme/theme.css): the window frame
@@ -865,7 +910,7 @@ useEventListener(window, 'keydown', (event: KeyboardEvent) => {
 		color: var(--k-tt, var(--c-text));
 		display: block;
 		font:
-			400 min(16px, calc(var(--kth) * 0.7)) / var(--kth) 'VCR OSD',
+			400 min(16px, calc(var(--kth) * 0.7)) / var(--kth) var(--g-font-title),
 			monospace;
 		height: var(--kth);
 		left: calc(-1 * (var(--kbl) + var(--ktox)));

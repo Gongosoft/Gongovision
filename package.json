@@ -24,6 +24,7 @@
 		"prepare": "vp config && wrangler types src/types/wrangler.d.ts",
 		"preview": "vp preview",
 		"sync": "vpx src/scripts/syncEmotes.ts",
+		"test": "vp test",
 		"typecheck": "vue-tsc --build",
 		"typegen": "wrangler types src/types/wrangler.d.ts"
 	},

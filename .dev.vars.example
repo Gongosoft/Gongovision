@@ -2,6 +2,8 @@
 B2_BUCKET_NAME=''
 B2_APPLICATION_KEY=''
 B2_APPLICATION_KEY_ID=''
+# the Stream Manager's data/site-push-token.txt; any string works locally
+SCHEDULE_PUSH_TOKEN='local-dev-token'
 # https://dev.twitch.tv/docs/authentication/register-app
 TWITCH_CLIENT_SECRET=''
 # bun web-push generate-vapid-keys

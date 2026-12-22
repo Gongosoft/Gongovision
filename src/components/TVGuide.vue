@@ -368,7 +368,7 @@ useEventListener(window, 'keydown', (event: KeyboardEvent) => {
 				</li>
 			</ol>
 			<footer class="footer">
-				<span>Times are approximate  -  There's no guarantee</span>
+				<span>Times are approximate -- There's no guarantee</span>
 				<span v-if="stale" class="stale">Schedule may be out of date</span>
 			</footer>
 		</section>

@@ -128,6 +128,16 @@ watch(nowKey, async (key, previous) => {
 	scrollToNow();
 });
 
+/** a new theme can bring a new font, which changes the rows' heights */
+watch(theme, async () => {
+	if (!shown.value) {
+		return;
+	}
+	await nextTick();
+	await document.fonts.ready;
+	scrollToNow();
+});
+
 // ------------------------------------------------------------------ opening and closing
 
 interface Box {
@@ -209,6 +219,9 @@ watch(
 			followNow = true;
 			// the saved theme, if it isn't the default, but don't hold the guide up for long
 			await Promise.race([guideTheme.start(), promiseTimeout(800)]);
+			if (run !== animation) {
+				return;
+			}
 			await nextTick();
 			scrollToNow();
 			await zoom('open', run);

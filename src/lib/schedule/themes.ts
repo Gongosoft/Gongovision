@@ -1,7 +1,8 @@
 /**
  * Themes for the TV guide.
  *
- * Two are built in: the guide's own look and Gongo neon (the Stream Manager panel's default).
+ * Three are built in: the guide's own look, Gongo dusk and Gongo neon (the Stream Manager panel's
+ * default).
  * The rest are classic Mac OS (Kaleidoscope) schemes, converted by the Stream Manager's tools.
  * Their art belongs to its authors, who allowed it on the site but not in this repo, so it's
  * served from R2 at /r2/guide-themes/: an index.json, then a folder per theme with a skin.json

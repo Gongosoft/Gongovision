@@ -1,5 +1,5 @@
+import { useStorage } from '@vueuse/core';
 import { computed, shallowRef } from 'vue';
-import { useLocalStorage } from '@vueuse/core';
 import {
 	BUILT_IN_THEMES,
 	DEFAULT_THEME_ID,
@@ -10,6 +10,7 @@ import {
 	themeCredit,
 	THEMES_URL
 } from '@/lib/schedule/themes.ts';
+import type { StorageLike } from '@vueuse/core';
 import type { ComputedRef, ShallowRef } from 'vue';
 import type { GuideTheme, Skin } from '@/lib/schedule/themes.ts';
 
@@ -49,12 +50,12 @@ export interface GuideThemeState {
 }
 
 /**
- * The guide's theme. The viewer's choice is kept in localStorage. The theme list and the Mac
- * themes' art load the first time they're needed; if they can't, only the built-in themes
- * are offered.
+ * The guide's theme. The viewer's choice is kept in localStorage (or `storage`, in tests). The
+ * theme list and the Mac themes' art load the first time they're needed; if they can't, only the
+ * built-in themes are offered, and the list is tried again next time.
  */
-export function useGuideTheme(): GuideThemeState {
-	const savedId = useLocalStorage('gongo.guide-theme', DEFAULT_THEME_ID);
+export function useGuideTheme(storage?: StorageLike): GuideThemeState {
+	const savedId = useStorage('gongo.guide-theme', DEFAULT_THEME_ID, storage);
 	const themes = shallowRef<GuideTheme[]>(BUILT_IN_THEMES);
 	const theme = shallowRef<GuideTheme>(CLASSIC);
 	const vars = shallowRef<Record<string, string>>({});
@@ -70,7 +71,8 @@ export function useGuideTheme(): GuideThemeState {
 		try {
 			themes.value = [...BUILT_IN_THEMES, ...parseThemeIndex(await getJson(`${THEMES_URL}index.json`))];
 		} catch {
-			// no list: the built-in themes only
+			// no list: the built-in themes only, for now; the next call tries again
+			index = null;
 		}
 	}
 
@@ -96,8 +98,9 @@ export function useGuideTheme(): GuideThemeState {
 
 	async function apply(id: string): Promise<void> {
 		const run = ++latest;
-		requested = id;
 		const chosen = themes.value.find((candidate) => candidate.id === id) ?? CLASSIC;
+		// a theme that isn't in the list shows as the default: the next click goes on from there
+		requested = chosen.id;
 		let chosenVars: Record<string, string> = {};
 		if (chosen.family === 'kaleidoscope') {
 			try {
@@ -113,7 +116,10 @@ export function useGuideTheme(): GuideThemeState {
 		if (run === latest) {
 			theme.value = chosen;
 			vars.value = chosenVars;
-			savedId.value = chosen.id;
+			// a fallback (say the list didn't load) isn't the viewer's choice: keep the one they made
+			if (chosen.id === id) {
+				savedId.value = id;
+			}
 		}
 	}
 

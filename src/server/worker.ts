@@ -145,7 +145,8 @@ export default {
 
 		// files and _redirects rules first; with not_found_handling = 'none' a miss comes back as a 404
 		const asset = await env.ASSETS.fetch(request);
-		if (asset.status !== 404) {
+		// only a GET or HEAD falls through to index.html: other methods' bodies are spent by now
+		if (asset.status !== 404 || (request.method !== 'GET' && request.method !== 'HEAD')) {
 			return asset;
 		}
 

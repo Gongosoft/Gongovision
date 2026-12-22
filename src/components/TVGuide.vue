@@ -46,9 +46,23 @@ const themeStyle = computed(() => {
 	return { ...guideTheme.vars.value, '--kpx-big': pixels(2), '--kpx-small': pixels(1), '--kfo': pixels(1) };
 });
 
+/** times are shown in the viewer's own time zone and format */
 const timeFormat = new Intl.DateTimeFormat(undefined, { hour: 'numeric', minute: '2-digit' });
+/** the clock also names the zone (e.g. "11:05 PM PST"), so it's clear the times are the viewer's own */
+const clockFormat = new Intl.DateTimeFormat(undefined, { hour: 'numeric', minute: '2-digit', timeZoneName: 'short' });
 
-const clockLabel = computed(() => timeFormat.format(clock));
+/** the time and the zone apart, so the narrowest layout can drop the zone */
+const clockLabel = computed(() => {
+	const parts = clockFormat.formatToParts(clock);
+	return {
+		time: parts
+			.filter((part) => part.type !== 'timeZoneName')
+			.map((part) => part.value)
+			.join('')
+			.trim(),
+		zone: parts.find((part) => part.type === 'timeZoneName')?.value ?? ''
+	};
+});
 
 function timeLabel(row: GuideRow): string {
 	if (row.state === 'now') {
@@ -302,7 +316,9 @@ useEventListener(window, 'keydown', (event: KeyboardEvent) => {
 					</button>
 					<span class="brand-name">GONGO.TV GUIDE</span>
 				</span>
-				<time class="clock" :datetime="new Date(clock).toISOString()">{{ clockLabel }}</time>
+				<time class="clock" :datetime="new Date(clock).toISOString()">
+					{{ clockLabel.time }}<span v-if="clockLabel.zone" class="zone">&nbsp;{{ clockLabel.zone }}</span>
+				</time>
 				<button
 					ref="closeButton"
 					type="button"
@@ -463,6 +479,7 @@ useEventListener(window, 'keydown', (event: KeyboardEvent) => {
 
 .clock {
 	color: var(--g-clock);
+	white-space: nowrap;
 }
 
 .close {
@@ -966,6 +983,13 @@ useEventListener(window, 'keydown', (event: KeyboardEvent) => {
 		grid-template-columns: 5.5rem 1fr;
 		padding-left: 0.5em;
 		padding-right: 0.5em;
+	}
+}
+
+/* the narrowest players: the zone would push the title onto two lines */
+@container (max-width: 320px) {
+	.zone {
+		display: none;
 	}
 }
 

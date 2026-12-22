@@ -303,7 +303,6 @@ useEventListener(window, 'keydown', (event: KeyboardEvent) => {
 			tabindex="-1"
 			data-interactive
 			@click.stop>
-			<h2 v-if="theme.family === 'kaleidoscope'" class="title-bar">GONGO.TV GUIDE</h2>
 			<header class="header">
 				<span class="brand">
 					<button
@@ -434,10 +433,6 @@ useEventListener(window, 'keydown', (event: KeyboardEvent) => {
 	&:focus {
 		outline: none;
 	}
-}
-
-.title-bar {
-	display: none;
 }
 
 .header {
@@ -811,6 +806,8 @@ useEventListener(window, 'keydown', (event: KeyboardEvent) => {
 
 /* fonts: bold pixel type like the classic Mac's system font, unless the theme picks its own */
 .tv-guide[data-family='kaleidoscope'] {
+	/* how much of the title bar's left cap is edge, before its close box, in theme pixels */
+	--k-tle: 9;
 	--g-font: 'RuneScape Bold';
 	--g-font-note: 'RuneScape';
 }
@@ -821,6 +818,12 @@ useEventListener(window, 'keydown', (event: KeyboardEvent) => {
 }
 
 .tv-guide[data-theme='rifttech-2-0'] {
+	--k-tle: 10;
+	/* the right-hand gem in the title bar's right end, in theme pixels */
+	--k-close-x: 22;
+	--k-close-y: 8;
+	--k-close-w: 14;
+	--k-close-h: 15;
 	--g-font: 'Trek Text Beijing';
 	--g-font-title: 'Trek Titles Final Frontier';
 	--g-font-note: 'Trek Titles Final Frontier';
@@ -828,6 +831,12 @@ useEventListener(window, 'keydown', (event: KeyboardEvent) => {
 }
 
 .tv-guide[data-theme='royalty'] {
+	--k-tle: 7;
+	/* the right-hand box in the title bar's right end, in theme pixels */
+	--k-close-x: 20;
+	--k-close-y: 1;
+	--k-close-w: 5;
+	--k-close-h: 14;
 	--g-font-title: 'Trek Titles Movie 1';
 	--g-font-note: 'Trek Titles Movie 1';
 	--g-note-size: 1em;
@@ -866,7 +875,6 @@ useEventListener(window, 'keydown', (event: KeyboardEvent) => {
 		--ktlw: calc(var(--k-tlw) * var(--kpx));
 		--ktrw: calc(var(--k-trw) * var(--kpx));
 		--ktmw: calc(var(--k-tmw) * var(--kpx));
-		--ktpl: min(calc(var(--k-tpl) * var(--kpx)), calc((100% - 5em) * var(--k-tpf)));
 		--ktpr: min(calc(var(--k-tpr) * var(--kpx)), calc((100% - 5em) * (1 - var(--k-tpf))));
 		--kms: calc(var(--k-ms, 1) * var(--kpx));
 
@@ -882,20 +890,23 @@ useEventListener(window, 'keydown', (event: KeyboardEvent) => {
 		min-height: calc(var(--kth) + var(--kfh) + var(--kft) + var(--kbb) + 8px);
 		text-shadow: var(--kfo) var(--kfo) 0 #000;
 
-		/* the title bar art: left cap, repeating middle, right cap */
+		/*
+		 * the title bar art: the repeating middle and the right cap. Only the outer edge of the left
+		 * cap is drawn (::after), not its close box: osmo stands in that corner instead.
+		 */
 		&::before {
 			background:
-				var(--k-tl) 0 0 / var(--ktlw) 100% no-repeat,
 				var(--k-tr) 100% 0 / var(--ktrw) 100% no-repeat,
 				var(--k-tm) 0 0 / var(--ktmw) 100% repeat-x;
-			background-clip: border-box, border-box, content-box;
-			background-origin: border-box, border-box, content-box;
+			background-clip: border-box, content-box;
+			background-origin: border-box, content-box;
 			box-sizing: border-box;
 			content: '';
 			height: var(--kth);
 			image-rendering: pixelated;
 			left: calc(-1 * (var(--kbl) + var(--ktox)));
-			padding: 0 var(--ktpr, min(var(--ktrw), 16%)) 0 var(--ktpl, min(var(--ktlw), 16%));
+			/* the middle runs from the left edge piece to the right cap, never past either */
+			padding: 0 min(var(--ktpr, var(--ktrw)), var(--ktrw)) 0 calc(var(--k-tle, 3) * var(--kpx));
 			pointer-events: none;
 			position: absolute;
 			right: calc(-1 * (var(--kbr) + var(--ktoxr)));
@@ -904,48 +915,106 @@ useEventListener(window, 'keydown', (event: KeyboardEvent) => {
 		}
 	}
 
-	/* the name, between the title bar's boxes */
-	& .title-bar {
-		box-sizing: border-box;
-		color: var(--k-tt, var(--c-text));
-		display: block;
-		font:
-			400 min(16px, calc(var(--kth) * 0.7)) / var(--kth) var(--g-font-title),
-			monospace;
+	/*
+	 * Everything sits in the title bar, as on a real Mac window: osmo in the left corner, the name
+	 * in the middle, the clock and close on the right.
+	 */
+	& .header {
+		--k-tfs: min(16px, calc(var(--kth) * 0.7));
+
+		background: none;
+		border: 0;
+		gap: 0.6em;
 		height: var(--kth);
 		left: calc(-1 * (var(--kbl) + var(--ktox)));
-		letter-spacing: 0.06em;
-		margin: 0;
-		overflow: hidden;
-		padding: 0 var(--ktpr, min(var(--ktrw), 16%)) 0 var(--ktpl, min(var(--ktlw), 16%));
+		padding: 0 calc(var(--ktrw) + 0.4em) 0 3em;
 		position: absolute;
 		right: calc(-1 * (var(--kbr) + var(--ktoxr)));
-		text-align: center;
-		text-overflow: ellipsis;
+		top: calc(-1 * var(--kth));
+		z-index: 2;
+	}
+
+	& .brand {
+		align-self: stretch;
+		flex: 1;
+		justify-content: center;
+	}
+
+	& .brand-name {
+		flex: 0 1 auto;
+	}
+
+	/* the same spot in the window's top-left corner on every theme, head sticking out above the bar */
+	& .theme-button {
+		left: 0.75em;
+		margin: 0;
+		position: absolute;
+		top: -0.625em;
+	}
+
+	& .brand-name,
+	& .clock,
+	& .close {
+		color: var(--k-tt, var(--c-text));
+		font-size: var(--k-tfs);
+		line-height: var(--kth);
 		text-shadow:
 			calc(-1 * var(--kfo)) 0 0 var(--k-tto, #000),
 			var(--kfo) 0 0 var(--k-tto, #000),
 			0 calc(-1 * var(--kfo)) 0 var(--k-tto, #000),
 			0 var(--kfo) 0 var(--k-tto, #000),
 			var(--kfo) var(--kfo) 0 var(--k-tto, #000);
-		top: calc(-1 * var(--kth));
-		white-space: nowrap;
-		z-index: 2;
 	}
 
 	& .brand-name {
-		display: none;
+		letter-spacing: 0.06em;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
 	}
 
 	& .close {
 		border: 0;
-		text-shadow: none;
+		padding: 0 0.2em;
 
 		&:hover,
 		&:focus-visible {
 			background: color-mix(in srgb, var(--c-text) 18%, transparent);
 			outline: var(--kfo) dotted var(--c-label);
 		}
+	}
+
+	/* themes that draw buttons at the right end of the title bar: the last one closes the guide */
+	&:is([data-theme='royalty'], [data-theme='rifttech-2-0']) .close {
+		color: transparent;
+		height: calc(var(--k-close-h) * var(--kpx));
+		left: calc(100% - var(--ktrw) + var(--k-close-x) * var(--kpx));
+		padding: 0;
+		position: absolute;
+		text-shadow: none;
+		top: calc(var(--k-close-y) * var(--kpx));
+		width: calc(var(--k-close-w) * var(--kpx));
+
+		/* the drawn button can be tiny: a bigger area to tap */
+		&::after {
+			content: '';
+			inset: -6px -8px;
+			position: absolute;
+		}
+	}
+
+	/* the outer edge of the title bar's left cap, up to the close box (--k-tle theme pixels) */
+	& .panel::after {
+		background: var(--k-tl) 0 0 / var(--ktlw) 100% no-repeat;
+		content: '';
+		height: var(--kth);
+		image-rendering: pixelated;
+		left: calc(-1 * (var(--kbl) + var(--ktox)));
+		pointer-events: none;
+		position: absolute;
+		top: calc(-1 * var(--kth));
+		width: calc(var(--k-tle, 3) * var(--kpx));
+		z-index: 1;
 	}
 
 	/* the theme's own progress bar: a frame, a track tile and a fill tile */
@@ -989,8 +1058,12 @@ useEventListener(window, 'keydown', (event: KeyboardEvent) => {
 	/* Mac themes keep their frame, at about one CSS pixel per theme pixel */
 	.tv-guide[data-family='kaleidoscope'] .panel {
 		--kpx: var(--kpx-small);
+		--osmo-out: 0.625em;
+
 		border-style: solid;
 		border-width: var(--kth) var(--kbr) var(--kbb) var(--kbl);
+		height: calc(100% - var(--osmo-out));
+		margin-top: var(--osmo-out);
 	}
 }
 

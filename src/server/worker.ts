@@ -10,6 +10,7 @@ import type { StreamInfoResponse } from '@/types/stream.d.ts';
 
 export { Notifications } from '@/server/notifications.ts';
 export { EmoteWall } from '@/server/emotewall.ts';
+export { Schedule } from '@/server/schedule.ts';
 
 const osmos = Object.values(
 	import.meta.glob<string>('@osmo/*', {
@@ -49,6 +50,11 @@ export default {
 
 		if (pathname.startsWith('/notification/') || pathname === '/stream/status') {
 			return env.CALLOFTHEGONGO.getByName('singleton').fetch(request);
+		}
+
+		// GET is cached for 10 s by Workers Cache ([cache] in wrangler.toml); the push is a POST with a token, never cached
+		if (pathname === '/stream/schedule' || pathname === '/stream/schedule/push') {
+			return env.SCHEDULE.getByName('singleton').fetch(request);
 		}
 
 		if (pathname === '/osmo') {

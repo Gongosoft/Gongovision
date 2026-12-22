@@ -1,9 +1,11 @@
 <script setup lang="ts">
 import '@videojs/html/media/hlsjs-video';
 import AFK from '@/components/AFK.vue';
+import TVGuide from '@/components/TVGuide.vue';
 import VideoJS from '@/components/VideoJS.vue';
 import { useHead, useSeoMeta } from '@unhead/vue';
-import { computed, ref, useTemplateRef } from 'vue';
+import { useSchedule } from '@/composables/useSchedule.ts';
+import { computed, ref, useTemplateRef, watch } from 'vue';
 import { useStreamInfo } from '@/composables/useStreamInfo.ts';
 import { useClipRecorder } from '@/composables/useClipRecorder.ts';
 import { useMediaSession } from '@/composables/useMediaSession.ts';
@@ -24,6 +26,7 @@ const stream = useTemplateRef<HTMLVideoElement>('stream');
 const sleepGroup = useTemplateRef<HTMLElement>('sleepGroup');
 
 const sleeping = ref(false);
+const guideOpen = ref(false);
 const lowLatency = useLocalStorage('stream:lowLatency', true);
 const { src } = useStreamSource();
 const { uptime } = useStreamInfo();
@@ -31,6 +34,30 @@ const { sessionID } = usePlaybackMetrics(stream);
 const clipRecorder = useClipRecorder();
 
 useWatchingStream(stream);
+
+const guide = useSchedule({ media: stream, open: guideOpen });
+
+watch(guide.available, (available) => {
+	if (!available) {
+		guideOpen.value = false;
+	}
+});
+
+function isTyping(target: EventTarget | null): boolean {
+	return target instanceof HTMLElement && (target.isContentEditable || target.matches('input, textarea, select'));
+}
+
+// G toggles the guide; inside the guide its own handler takes the key
+useEventListener(window, 'keydown', (event: KeyboardEvent) => {
+	if (event.key.toLowerCase() !== 'g' || event.ctrlKey || event.metaKey || event.altKey || event.repeat) {
+		return;
+	}
+	if (isTyping(event.target) || !get(guide.available)) {
+		return;
+	}
+	event.preventDefault();
+	guideOpen.value = !get(guideOpen);
+});
 
 const {
 	value: sleepValue,
@@ -132,6 +159,11 @@ useEventListener(sleepGroup, 'value-change', (event: CustomEvent<{ value: string
 		<template #overlay>
 			<slot name="overlay"></slot>
 			<AFK :effects="{ omoLurk: false }" contained />
+			<TVGuide
+				v-model:open="guideOpen"
+				:rows="guide.rows.value"
+				:clock="guide.clock.value"
+				:stale="guide.stale.value" />
 		</template>
 		<template #controls>
 			<button
@@ -143,6 +175,16 @@ useEventListener(sleepGroup, 'value-change', (event: CustomEvent<{ value: string
 				<media-icon
 					:name="clipRecorder.saving.value ? 'spinner' : 'clip'"
 					class="media-button-icon"></media-icon>
+			</button>
+			<button
+				v-if="guide.available.value"
+				type="button"
+				class="media-button"
+				title="Guide (G)"
+				aria-label="TV guide"
+				:aria-expanded="guideOpen"
+				@click="guideOpen = !guideOpen">
+				<media-icon name="guide" class="media-button-icon"></media-icon>
 			</button>
 		</template>
 		<template #poster>

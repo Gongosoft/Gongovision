@@ -182,6 +182,7 @@ useEventListener(sleepGroup, 'value-change', (event: CustomEvent<{ value: string
 				class="media-button"
 				title="Guide (G)"
 				aria-label="TV guide"
+				data-guide-button
 				:aria-expanded="guideOpen"
 				@click="guideOpen = !guideOpen">
 				<media-icon name="guide" class="media-button-icon"></media-icon>

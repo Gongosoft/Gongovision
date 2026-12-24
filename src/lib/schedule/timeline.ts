@@ -1,8 +1,11 @@
 import { isPublicHttpsUrl } from '@/lib/schedule/url.ts';
 import type { ScheduleResponse } from '@/types/schedule.d.ts';
 
-/** a gap at least this long gets its own "Intermission" row even when nobody is watching it */
-export const MIN_LISTED_GAP_MS = 60_000;
+/**
+ * a gap at least this long (a commercial, a bumper, a break) gets its own "Intermission" row; the
+ * second or so between back-to-back shows doesn't, unless it's on screen
+ */
+export const MIN_LISTED_GAP_MS = 10_000;
 
 export type GuideRowState = 'played' | 'now' | 'next';
 

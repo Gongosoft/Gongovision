@@ -2723,6 +2723,24 @@
 			"id": "01F6MHBR9G0000WDA7ERT543W4",
 			"url": "https://cdn.7tv.app/emote/01F6MHBR9G0000WDA7ERT543W4/4x.avif",
 			"ext": ".avif"
+		},
+		{
+			"name": "roh",
+			"id": "01MADS8DBBWW6Q35FQGD4HJHVG",
+			"url": "https://cdn.7tv.app/emote/01MADS8DBBWW6Q35FQGD4HJHVG/4x.avif",
+			"ext": ".avif"
+		},
+		{
+			"name": "classic",
+			"id": "01GBPSCGR00007Q17796BDN5AJ",
+			"url": "https://cdn.7tv.app/emote/01GBPSCGR00007Q17796BDN5AJ/4x.avif",
+			"ext": ".avif"
+		},
+		{
+			"name": "classicglorp",
+			"id": "01JVD8YWGWDY215CZ7749NRKAW",
+			"url": "https://cdn.7tv.app/emote/01JVD8YWGWDY215CZ7749NRKAW/4x.avif",
+			"ext": ".avif"
 		}
 	],
 	"bttv": [

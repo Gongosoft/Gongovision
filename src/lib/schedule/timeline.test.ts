@@ -81,25 +81,48 @@ function nowAt(time: string, feed: ScheduleResponse = response()): GuideRow {
 
 describe('NOW follows the viewer', () => {
 	it('marks the item on screen as NOW, earlier rows played and later rows next', () => {
-		expect(summary(guideAt('23:10:00'))).toEqual(['played:A', 'now:B', 'next:C', 'next:Intermission', 'next:D']);
+		expect(summary(guideAt('23:10:00'))).toEqual([
+			'played:A',
+			'played:Intermission',
+			'now:B',
+			'next:Intermission',
+			'next:C',
+			'next:Intermission',
+			'next:D'
+		]);
 	});
 
 	it('keeps the previous item as NOW while the viewer is still behind', () => {
 		const rows = guideAt('23:04:50');
 		expect(nowRow(rows).title).toBe('A');
-		expect(summary(rows).slice(0, 2)).toEqual(['now:A', 'next:B']);
+		expect(summary(rows).slice(0, 3)).toEqual(['now:A', 'next:Intermission', 'next:B']);
 	});
 
-	it('shows a short gap (a bumper) as Intermission only while it is on screen', () => {
-		expect(nowAt('23:05:15').type).toBe('intermission');
-		expect(guideAt('23:10:00').filter((row) => row.end === at('23:05:30'))).toEqual([]);
+	it('lists a 30 s bumper as Intermission before, while and after it is on screen', () => {
+		const bumpers = guideAt('23:10:00').filter((row) => row.type === 'intermission');
+		expect(bumpers.slice(0, 2)).toMatchObject([
+			{ state: 'played', start: at('23:05:00'), end: at('23:05:30') },
+			{ state: 'next', start: at('23:30:30'), end: at('23:31:00') }
+		]);
+		expect(nowAt('23:05:15')).toMatchObject({ type: 'intermission', start: at('23:05:00'), end: at('23:05:30') });
 	});
 
-	it('always lists a gap of a minute or more', () => {
-		const rows = guideAt('23:10:00');
-		const gap = rows.find((row) => row.type === 'intermission');
-		expect(gap?.start).toBe(at('23:41:00'));
-		expect(gap!.end! - gap!.start).toBeGreaterThanOrEqual(MIN_LISTED_GAP_MS);
+	it('shows the moment between back-to-back shows as Intermission only while it is on screen', () => {
+		const feed = response();
+		feed.now!.started_at = '2026-12-21T23:05:03Z';
+		expect(summary(guideAt('23:10:00', feed)).slice(0, 2)).toEqual(['played:A', 'now:B']);
+		expect(summary(guideAt('23:04:50', feed)).slice(0, 2)).toEqual(['now:A', 'next:B']);
+		expect(nowAt('23:05:01', feed).type).toBe('intermission');
+	});
+
+	it.each([
+		{ gap: MIN_LISTED_GAP_MS - 1, listed: false },
+		{ gap: MIN_LISTED_GAP_MS, listed: true }
+	])('lists a gap of $gap ms: $listed', ({ gap, listed }) => {
+		const feed = response();
+		feed.now!.started_at = new Date(at('23:05:00') + gap).toISOString();
+		const rows = guideAt('23:10:00', feed);
+		expect(rows.some((row) => row.type === 'intermission' && row.start === at('23:05:00'))).toBe(listed);
 	});
 
 	it('shows Intermission as NOW while a bumper plays (now: null)', () => {

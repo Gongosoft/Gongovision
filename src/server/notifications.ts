@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { Agent, callable } from 'agents';
+import { Agent } from 'agents';
 import { emailChannel } from '@/server/email.ts';
 import { pushChannel } from '@/server/webpush.ts';
 import { recordStreamEvent } from '@/server/rss.ts';
@@ -66,6 +66,31 @@ export class Notifications extends Agent<Env, NotificationState> {
 			return null;
 		}
 		return this.owncastLive ? 'online' : 'offline';
+	}
+
+	/** plain HTTP only, nothing on the site opens a WebSocket here */
+	public override async fetch(request: Request): Promise<Response> {
+		if (request.headers.has('Upgrade')) {
+			return new Response('Expected plain HTTP', { status: 400 });
+		}
+		return super.fetch(request);
+	}
+
+	// there is only the one instance, without sub-agents
+	// oxlint-disable-next-line eslint/class-methods-use-this
+	public override async onBeforeSubAgent(): Promise<Response> {
+		return new Response('daxMug', { status: 404 });
+	}
+
+	// `fetch` already turns connections away, these keep the defaults strict if that ever changes
+	// oxlint-disable-next-line eslint/class-methods-use-this
+	public override shouldSendProtocolMessages(): boolean {
+		return false;
+	}
+
+	// oxlint-disable-next-line eslint/class-methods-use-this
+	public override shouldConnectionBeReadonly(): boolean {
+		return true;
 	}
 
 	public override async onStart(): Promise<void> {
@@ -225,29 +250,20 @@ export class Notifications extends Agent<Env, NotificationState> {
 		return new Response('daxMug', { status: 404 });
 	}
 
-	@callable()
-	public getVapidPublicKey(): string {
-		return this.env.VAPID_PUBLIC_KEY;
-	}
-
-	@callable()
 	public subscribe(subscription: PushSubscription): { ok: boolean } {
 		pushChannel.addSubscription(this, subscription);
 		return { ok: true };
 	}
 
-	@callable()
 	public unsubscribe(endpoint: string): { ok: boolean } {
 		pushChannel.removeSubscription(this, endpoint);
 		return { ok: true };
 	}
 
-	@callable()
 	public getStreamStatus(): StreamStatusResponse {
 		return { live: this.state.live, owncast: this.owncastLive };
 	}
 
-	@callable()
 	public getStats(): {
 		lastOfflineAt: number;
 		discordWebhooks: number;

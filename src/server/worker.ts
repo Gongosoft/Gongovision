@@ -1,6 +1,5 @@
 import { env } from 'cloudflare:workers';
 import { writeM3U } from '@iptv/playlist';
-import { routeAgentRequest } from 'agents';
 import { getXMLTV } from '@/server/xmltv.ts';
 import { handleStreamRssRequest } from '@/server/rss.ts';
 import { getOwncastStreamInfo } from '@/server/owncast.ts';
@@ -136,11 +135,6 @@ export default {
 			const serverURL = new URL(request.url);
 			serverURL.protocol = 'http:';
 			return env.GONGSKY.fetch(new Request(serverURL, request));
-		}
-
-		const agentResponse = await routeAgentRequest(request, env);
-		if (agentResponse) {
-			return agentResponse;
 		}
 
 		// files and _redirects rules first; with not_found_handling = 'none' a miss comes back as a 404

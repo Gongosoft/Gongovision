@@ -14,6 +14,10 @@ const { gongoizer } = defineProps<{
 	gongoizer: UseGongoizerReturn;
 }>();
 
+const emit = defineEmits<{
+	hide: [];
+}>();
+
 const { params } = gongoizer;
 const { copied, copy } = useClipboard();
 
@@ -252,6 +256,9 @@ onMounted(() => {
 		}
 		expandButton.title = expand ? 'collapse all' : 'expand all';
 	});
+	actionBar.addButton({ title: 'hide panel' }).on('click', () => {
+		emit('hide');
+	});
 
 	for (const group of GROUPS) {
 		const folder = pane.addFolder({ title: group.name, expanded: false });
@@ -292,6 +299,7 @@ onMounted(() => {
 
 onBeforeUnmount(() => {
 	pane?.dispose();
+	pane = null;
 });
 </script>
 

@@ -18,6 +18,24 @@
 				"runOn": "folderOpen"
 			},
 			"problemMatcher": []
+		},
+		{
+			"label": "docs server",
+			"type": "shell",
+			"command": "vp run dev:docs",
+			"isBackground": true,
+			"presentation": {
+				"echo": true,
+				"reveal": "never",
+				"focus": false,
+				"panel": "dedicated",
+				"showReuseMessage": false,
+				"clear": false
+			},
+			"runOptions": {
+				"runOn": "folderOpen"
+			},
+			"problemMatcher": []
 		}
 	]
 }

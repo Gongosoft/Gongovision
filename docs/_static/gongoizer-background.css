@@ -1,0 +1,47 @@
+.gongoizer-background {
+	border: 0;
+	height: 100%;
+	inset: 0;
+	opacity: 0;
+	pointer-events: none;
+	position: fixed;
+	transition: opacity 1s;
+	width: 100%;
+	z-index: -1;
+
+	&.loaded {
+		opacity: 0.25;
+	}
+
+	@media print {
+		display: none;
+	}
+}
+
+/* the last page's background stays until the new one has loaded, so it doesn't go black in between.
+   turned on in _templates/base.html, Chrome sometimes misses it in here */
+:root {
+	view-transition-name: none;
+}
+
+::view-transition {
+	pointer-events: none;
+}
+
+::view-transition-group(gongoizer) {
+	animation: none;
+}
+
+/* keeps it behind the text */
+::view-transition-old(gongoizer) {
+	animation-duration: 1s;
+	mix-blend-mode: lighten;
+}
+
+html.light::view-transition-old(gongoizer) {
+	mix-blend-mode: darken;
+}
+
+:root:not(:has(.gongoizer-background.loaded))::view-transition-old(gongoizer) {
+	animation-play-state: paused;
+}

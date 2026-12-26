@@ -20,7 +20,7 @@ const { vods, loading } = useVODs();
 const route = useRoute();
 const router = useRouter();
 const error = ref<string | null>(null);
-const basename = computed(() => decodeURIComponent(String(route.params.title)));
+const basename = computed(() => String(route.params.title));
 const vod = computed(() => get(vods).find((v) => v.name === get(basename)));
 const video = useTemplateRef<HTMLVideoElement>('video');
 

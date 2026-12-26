@@ -1,15 +1,23 @@
 import { useRoute } from 'vue-router';
 import { useRouteQuery } from '@vueuse/router';
-import { GROUPS } from '@/lib/gongoizer/schema.ts';
-import { GongoizerShader } from '@/lib/gongoizer/engine.ts';
-import { shuffleGroups } from '@/lib/gongoizer/randomize.ts';
-import { fitParam, fitPreset, formatParam } from '@/lib/gongoizer/validate.ts';
 import { onScopeDispose, reactive, ref, shallowRef, toValue, watch } from 'vue';
-import { BASE, DEFAULT_PRESET, PRESETS, registerPresets, resolvePreset } from '@/lib/gongoizer/presets.ts';
 import { useDisplayMedia, useIntervalFn, useLocalStorage, useThrottleFn, useUserMedia } from '@vueuse/core';
+import {
+	BASE,
+	DEFAULT_PRESET,
+	fitParam,
+	fitPreset,
+	formatParam,
+	GongoizerShader,
+	GROUPS,
+	PRESETS,
+	registerPresets,
+	resolvePreset,
+	shuffleGroups
+} from 'gongoizer';
 import type { LocationQuery } from 'vue-router';
 import type { MaybeRefOrGetter, Ref } from 'vue';
-import type { AudioSource, GongoizerParams, RandomizeMode } from '@/types/gongoizer.d.ts';
+import type { AudioSource, GongoizerParams, RandomizeMode } from 'gongoizer';
 
 export const PARAMS_STORAGE_KEY = 'gongoizer:params';
 export const PRESETS_STORAGE_KEY = 'gongoizer:presets';

@@ -1,8 +1,7 @@
 import { ref } from 'vue';
-import { randomize } from '@/lib/gongoizer/randomize.ts';
-import { BASE, DEFAULT_PRESET, FEATURED } from '@/lib/gongoizer/presets.ts';
+import { BASE, DEFAULT_PRESET, FEATURED, randomize } from 'gongoizer';
 import type { Ref } from 'vue';
-import type { GongoizerParams } from '@/types/gongoizer.d.ts';
+import type { GongoizerParams } from 'gongoizer';
 
 /** chance (0–1) that a look is fully randomized instead of a featured one */
 const RANDOM_CHANCE = 0.2;

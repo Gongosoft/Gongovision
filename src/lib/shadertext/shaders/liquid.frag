@@ -1,7 +1,7 @@
 #version 300 es
 precision highp float;
 
-#include ../../gongoizer/shaders/noise.glsl;
+#include noise.glsl;
 
 uniform sampler2D uText;
 uniform vec2 uResolution;

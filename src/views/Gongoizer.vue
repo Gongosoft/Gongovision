@@ -3,8 +3,8 @@ import favicon from '@/assets/images/osmo/OSMOPOTENT.avif';
 import GongoizerCanvas from '@/components/GongoizerCanvas.vue';
 import GongoizerControls from '@/components/GongoizerControls.vue';
 import { useHead } from '@unhead/vue';
+import { DEFAULT_PRESET } from 'gongoizer';
 import { computed, useTemplateRef } from 'vue';
-import { DEFAULT_PRESET } from '@/lib/gongoizer/presets.ts';
 import { useGongoizer } from '@/composables/useGongoizer.ts';
 
 const canvasRef = useTemplateRef<InstanceType<typeof GongoizerCanvas>>('canvas');

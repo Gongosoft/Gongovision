@@ -61,12 +61,6 @@ export default {
 			}
 		},
 		{
-			files: ['src/lib/gongoizer/palettes.ts', 'src/lib/gongoizer/presets.ts'],
-			rules: {
-				'unicorn/no-zero-fractions': 'off'
-			}
-		},
-		{
 			files: ['src/router/router.ts'],
 			rules: {
 				'typescript/explicit-function-return-type': 'off'

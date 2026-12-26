@@ -266,6 +266,9 @@ importers:
       feed:
         specifier: ^6.0.0
         version: 6.0.0
+      gongoizer:
+        specifier: ^1.0.0
+        version: 1.0.0
       hls.js:
         specifier: ^1.7.4
         version: 1.7.4
@@ -4367,6 +4370,9 @@ packages:
   globalthis@1.0.4:
     resolution: {integrity: sha512-DpLKbNU4WylpxJykQujfCcwYWiV/Jhm50Goo0wrVILAv5jOr9d+H+UR3PhSCD2rCCEIg0uc+G+muBTwD54JhDQ==}
     engines: {node: '>= 0.4'}
+
+  gongoizer@1.0.0:
+    resolution: {integrity: sha512-D9jG0VcNxPV34T3kG9HlE7NwUjqrJ9kcjEcSNzTPlKBi/xEQPeh0atPgdAI5PM6tCWDpUEYn+t01r2GYWNhmGg==}
 
   gopd@1.2.0:
     resolution: {integrity: sha512-ZUKRh6/kUFoAiTAtTYPZJ3hw9wNxx+BIBOijnlG9PnrJsCcSjs1wyyD6vJpaYtgnzDrKYRSqf3OO6Rfa93xsRg==}
@@ -10672,6 +10678,10 @@ snapshots:
     dependencies:
       define-properties: 1.2.1
       gopd: 1.2.0
+
+  gongoizer@1.0.0:
+    dependencies:
+      zod: 4.6.7
 
   gopd@1.2.0: {}
 

@@ -1,11 +1,11 @@
 <script setup lang="ts">
-import VS from '@/lib/gongoizer/shaders/vertex.glsl';
+import VS from '@/lib/shadertext/shaders/vertex.glsl';
 import SPLIT_FS from '@/lib/shadertext/shaders/split.frag';
 import LIQUID_FS from '@/lib/shadertext/shaders/liquid.frag';
 import { get } from '@vueuse/core';
 import { onMounted, onUnmounted, useTemplateRef, watch } from 'vue';
-import { createProgram, finishProgram } from '@/lib/gongoizer/gl.ts';
-import type { GLProgram } from '@/types/gongoizer.d.ts';
+import { createProgram, finishProgram } from '@/lib/shadertext/gl.ts';
+import type { GLProgram } from '@/types/shadertext.d.ts';
 
 /*
  * Blotter's text effects without Blotter: the text is drawn to a 2D canvas only when it changes and

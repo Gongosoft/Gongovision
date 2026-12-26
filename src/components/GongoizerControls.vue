@@ -1,14 +1,11 @@
 <script setup lang="ts">
-import { parsePreset } from '@/lib/gongoizer/validate.ts';
-import { GROUPS, NO_RANDOM } from '@/lib/gongoizer/schema.ts';
 import { useTweakpaneDrag } from '@/composables/useTweakpaneDrag.ts';
-import { presetIcons, presetKeys } from '@/lib/gongoizer/presets.ts';
 import { onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue';
-import { PALETTE_GROUPS, PALETTE_OPTIONS } from '@/lib/gongoizer/palettes.ts';
 import { createPane, flashTitle, groupOptions, hint } from '@/utils/tweakpane.ts';
 import { get, useClipboard, useFps, useIdle, useRafFn, useThrottleFn } from '@vueuse/core';
+import { GROUPS, NO_RANDOM, PALETTE_GROUPS, PALETTE_OPTIONS, parsePreset, presetIcons, presetKeys } from 'gongoizer';
+import type { ParamDef } from 'gongoizer';
 import type { ListItem } from '@tweakpane/core';
-import type { ParamDef } from '@/types/gongoizer.d.ts';
 import type { FpsGraphBladeApi } from '@tweakpane/plugin-essentials';
 import type { FolderApi, ListInputBindingApi, Pane } from 'tweakpane';
 import type { UseGongoizerReturn } from '@/composables/useGongoizer.ts';

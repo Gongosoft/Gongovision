@@ -49,11 +49,13 @@ export function usePlayerSettings(player: MaybeRefOrGetter<PlayerElement | null>
 			return;
 		}
 
-		let restored = false;
+		/** waking from the sleep timer makes a new media element, which starts at full volume */
+		let restoredMedia: unknown = undefined;
+		let restoredBefore = false;
 		let qualitySeen: string | undefined = undefined;
 
 		const restore = (): void => {
-			if (!hadStoredSettings) {
+			if (!hadStoredSettings && !restoredBefore) {
 				return;
 			}
 			store.setVolume(settings.value.volume);
@@ -67,9 +69,11 @@ export function usePlayerSettings(player: MaybeRefOrGetter<PlayerElement | null>
 				return;
 			}
 
-			if (!restored) {
+			if (store.target.media !== restoredMedia) {
+				restoredMedia = store.target.media;
 				restore();
-				restored = true;
+				restoredBefore = true;
+				qualitySeen = undefined;
 				return;
 			}
 

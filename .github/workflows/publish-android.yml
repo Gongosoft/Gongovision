@@ -1,0 +1,65 @@
+name: Release Android app
+
+on:
+  push:
+    tags: ['android-v*']
+
+permissions:
+  contents: write
+
+defaults:
+  run:
+    working-directory: src/android
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7.0.1
+        with:
+          # the release notes list the commits since the last release
+          fetch-depth: 0
+
+      - name: Check version and channel
+        run: |
+          version=$(sed -nE 's/^ *versionName: *//p' module.yaml)
+          if [[ $GITHUB_REF_NAME != "android-v$version" ]]; then
+            echo "::error::The tag is $GITHUB_REF_NAME, but versionName in module.yaml is $version"
+            exit 1
+          fi
+          if ! grep -qx 'val CHANNEL = Channel.STREAM' src/Chat.kt; then
+            echo "::error::CHANNEL in src/Chat.kt is not the stream's"
+            exit 1
+          fi
+
+      - name: Test
+        run: |
+          ./kotlin build
+          ./kotlin test
+
+      - name: Build
+        env:
+          KEYSTORE: ${{ secrets.ANDROID_KEYSTORE }}
+          KEYSTORE_PROPERTIES: ${{ secrets.ANDROID_KEYSTORE_PROPERTIES }}
+        run: |
+          base64 -d <<< "$KEYSTORE" > gongo.jks
+          printf '%s\n' "$KEYSTORE_PROPERTIES" > keystore.properties
+          ./kotlin build -v release
+          rm gongo.jks keystore.properties
+          # not there when signing didn't happen
+          mv build/tasks/_android_buildAndroidRelease/gradle-project-release.apk gongo.apk
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --print-certs gongo.apk
+
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          previous=$(git describe --tags --abbrev=0 --match 'android-v*' HEAD^ 2>/dev/null || true)
+          if [[ -n $previous ]]; then
+            git log --no-merges --format='- %s' "$previous..HEAD" -- . > notes.md
+          else
+            echo 'The first release.' > notes.md
+          fi
+          gh release create "$GITHUB_REF_NAME" gongo.apk --title "Gongo for Android ${GITHUB_REF_NAME#android-v}" --notes-file notes.md

@@ -6,11 +6,9 @@ import '@/styles/animations.css';
 import AFK from '@/components/AFK.vue';
 import Cursor from '@/components/Cursor.vue';
 import Diamond from '@/components/Diamond.vue';
-import Gohu from '@/assets/fonts/gohu.woff2?url';
 import EmoteWall from '@/components/EmoteWall.vue';
 import Background from '@/components/Background.vue';
 import Gongoverlay from '@/components/Gongoverlay.vue';
-import VCROSD from '@/assets/fonts/vcr-osd-mono.woff2?url';
 import ServiceWorker from '@/components/ServiceWorker.vue';
 import BackgroundImage from '@/assets/images/background.avif';
 import { computed } from 'vue';
@@ -78,20 +76,6 @@ useHead({
 			as: 'image',
 			type: 'image/avif',
 			href: BackgroundImage
-		},
-		{
-			rel: 'preload',
-			as: 'font',
-			type: 'font/woff2',
-			href: Gohu,
-			crossorigin: 'anonymous'
-		},
-		{
-			rel: 'preload',
-			as: 'font',
-			type: 'font/woff2',
-			href: VCROSD,
-			crossorigin: 'anonymous'
 		},
 		{
 			rel: 'search',

@@ -112,6 +112,9 @@ const source = computed(() => ({
 	}
 }));
 
+// a new source or element restarts the engine's timeline, so older segments no longer line up
+watch([source, stream], () => clipRecorder.clear());
+
 const autoplayed = new WeakSet<Element>();
 
 useEventListener(stream, 'canplay', async () => {

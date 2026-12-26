@@ -29,6 +29,8 @@ export function useSleepTimer(
 ): UseSleepTimerReturn {
 	const selected = ref('');
 	const remaining = ref(0);
+	/** background tabs throttle the interval, so the countdown follows the clock instead of the ticks */
+	let endsAt = 0;
 
 	function reset(): void {
 		selected.value = '';
@@ -37,8 +39,9 @@ export function useSleepTimer(
 
 	const { pause, resume } = useIntervalFn(
 		() => {
-			if (get(remaining) > 1) {
-				remaining.value -= 1;
+			const left = Math.ceil((endsAt - Date.now()) / 1000);
+			if (left > 0) {
+				remaining.value = left;
 				return;
 			}
 			reset();
@@ -58,6 +61,7 @@ export function useSleepTimer(
 	function start(option: (typeof SLEEP_TIMERS)[number]): void {
 		selected.value = option.value;
 		remaining.value = parseTimestamp(option.value);
+		endsAt = Date.now() + get(remaining) * 1000;
 		resume();
 	}
 

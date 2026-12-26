@@ -32,6 +32,7 @@ const { src } = useStreamSource();
 const { uptime } = useStreamInfo();
 const { sessionID } = usePlaybackMetrics(stream);
 const clipRecorder = useClipRecorder();
+const clipLabel = computed(() => (get(clipRecorder.saving) ? 'Saving clip...' : 'Clip'));
 
 useWatchingStream(stream);
 
@@ -170,26 +171,42 @@ useEventListener(sleepGroup, 'value-change', (event: CustomEvent<{ value: string
 		</template>
 		<template #controls>
 			<button
+				id="clip-trigger"
 				type="button"
 				class="media-button"
-				:disabled="clipRecorder.saving.value"
-				:title="clipRecorder.saving.value ? 'Saving clip...' : 'Clip'"
+				:aria-disabled="clipRecorder.saving.value"
+				:aria-label="clipLabel"
 				@click="saveClip">
 				<media-icon
 					:name="clipRecorder.saving.value ? 'spinner' : 'clip'"
 					class="media-button-icon"></media-icon>
 			</button>
+			<media-tooltip
+				trigger="clip-trigger"
+				side="top"
+				class="media-popup media-popup-safe-area media-popup-transition media-popup-surface media-tooltip">
+				{{ clipLabel }}
+			</media-tooltip>
 			<button
 				v-if="guide.available.value"
+				id="guide-trigger"
 				type="button"
 				class="media-button"
-				title="Guide (G)"
+				aria-keyshortcuts="G"
 				aria-label="TV guide"
 				data-guide-button
 				:aria-expanded="guideOpen"
 				@click="guideOpen = !guideOpen">
 				<media-icon name="guide" class="media-button-icon"></media-icon>
 			</button>
+			<media-tooltip
+				v-if="guide.available.value"
+				trigger="guide-trigger"
+				side="top"
+				class="media-popup media-popup-safe-area media-popup-transition media-popup-surface media-tooltip">
+				TV Guide
+				<media-tooltip-shortcut class="media-tooltip-shortcut">G</media-tooltip-shortcut>
+			</media-tooltip>
 		</template>
 		<template #poster>
 			<img class="media-poster-image" :src="poster" />

@@ -36,31 +36,37 @@ jobs:
       - name: Setup uv
         uses: astral-sh/setup-uv@v10.4.2
 
-      # PotatBotat's API refuses requests from GitHub's runners, so only those go through the VPN
+      # PotatBotat's API refuses requests from GitHub's runners, so only those go through the VPN's proxy
       - name: Connect to VPN
         env:
           WIREGUARD_CONFIG: ${{ secrets.WIREGUARD_CONFIG }}
+          GLUETUN: qmcgaw/gluetun:v3.41.4@sha256:b395fc6795b153dbbbee49e30a44b3684dc111e924d4ccdf0b48d9c42a40a3f6
         run: |
           if [[ -z $WIREGUARD_CONFIG ]]; then
             echo '::warning::The WIREGUARD_CONFIG secret is not set, building without the VPN'
             exit 0
           fi
-          sudo apt-get update -qq
-          sudo apt-get install -qq --no-install-recommends wireguard-tools
-          ips=$(getent ahostsv4 api.potat.app | awk '{ print $1 "/32" }' | sort -u | paste -sd,)
-          # the runners have no IPv6, and the DNS stays theirs
-          tr -d '\r' <<< "$WIREGUARD_CONFIG" |
-            sed -E "/^DNS/d; s/^(Address = [0-9.\/]+).*/\1/; s|^AllowedIPs.*|AllowedIPs = $ips|" |
-            sudo install -m 600 /dev/stdin /etc/wireguard/vpn.conf
-          sudo wg-quick up vpn
-          curl -sS --max-time 20 -o /dev/null -w 'PotatBotat answered %{http_code}\n' -A 'Mozilla/5.0' https://api.potat.app/help
+          export WIREGUARD_PRIVATE_KEY=$(tr -d '\r' <<< "$WIREGUARD_CONFIG" | sed -nE 's/^PrivateKey *= *//p')
+          echo "::add-mask::$WIREGUARD_PRIVATE_KEY"
+          docker run -d --name gluetun --cap-add NET_ADMIN --device /dev/net/tun -p 127.0.0.1:8888:8888 \
+            -e VPN_SERVICE_PROVIDER=protonvpn -e VPN_TYPE=wireguard -e WIREGUARD_PRIVATE_KEY \
+            -e HTTPPROXY=on "$GLUETUN"
+          for _ in {1..30}; do
+            [[ $(docker inspect -f '{{.State.Health.Status}}' gluetun) == healthy ]] && break
+            sleep 2
+          done
+          echo 'POTATBOTAT_PROXY=http://127.0.0.1:8888' >> "$GITHUB_ENV"
+          curl -sS --max-time 20 -o /dev/null -w 'PotatBotat answered %{http_code}\n' -A 'Mozilla/5.0' \
+            -x http://127.0.0.1:8888 https://api.potat.app/help || true
 
       - name: Build
         run: vp run build:docs
 
       - name: Disconnect from VPN
         if: always()
-        run: if sudo test -e /etc/wireguard/vpn.conf; then sudo wg-quick down vpn; fi
+        run: |
+          docker logs gluetun || true
+          docker rm -f gluetun || true
 
       - name: Deploy
         if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'

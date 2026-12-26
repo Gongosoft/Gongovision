@@ -6,7 +6,7 @@ from itertools import groupby
 from pathlib import Path
 from typing import ClassVar
 from urllib.error import HTTPError, URLError
-from urllib.request import Request, urlopen
+from urllib.request import ProxyHandler, Request, build_opener
 
 from docutils import nodes
 from docutils.parsers.rst import directives
@@ -36,7 +36,8 @@ SKIPPED_CATEGORIES = {
 }
 
 
-def get(url, headers=None):
+def get(url, headers=None, proxy=None):
+    opener = build_opener(*([ProxyHandler({'https': proxy})] if proxy else []))
     request = Request(
         url,
         headers={
@@ -47,7 +48,7 @@ def get(url, headers=None):
     )
     for attempt in range(1, ATTEMPTS + 1):
         try:
-            with urlopen(request, timeout=20) as response:
+            with opener.open(request, timeout=20) as response:
                 return json.load(response)
         except (HTTPError, URLError, TimeoutError, json.JSONDecodeError):
             if attempt == ATTEMPTS:
@@ -64,12 +65,13 @@ def nightbot_commands():
 
 
 def potatbotat_commands():
-    prefix = get(f'{POTATBOTAT}/channels/{CHANNEL}')['data'][0]['channel']['settings'][
-        'prefix'
-    ]
+    # it refuses GitHub's runners, see publish-docs.yml
+    proxy = os.environ.get('POTATBOTAT_PROXY')
+    channel = get(f'{POTATBOTAT}/channels/{CHANNEL}', proxy=proxy)['data'][0]['channel']
+    prefix = channel['settings']['prefix']
     commands = [
         c
-        for c in get(f'{POTATBOTAT}/help')
+        for c in get(f'{POTATBOTAT}/help', proxy=proxy)
         if c['userRequires'] == 'NONE'
         and not c['isDisabled']
         and c['category'] not in SKIPPED_CATEGORIES

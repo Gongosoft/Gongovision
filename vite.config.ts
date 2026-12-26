@@ -116,7 +116,11 @@ export default defineConfig({
 			inlineFontFace: true,
 			custom: {
 				display: 'block',
-				preload: false,
+				// the filter also gets the inlined @font-face <style>, which has to stay
+				linkFilter: (tags) =>
+					tags.filter(
+						({ tag, attrs }) => tag !== 'link' || /\/(?:gohu|vcr-osd-mono)-[^/]+$/.test(String(attrs?.href))
+					),
 				families: [
 					{
 						name: 'Gohu',

@@ -1,11 +1,13 @@
 import { env } from 'cloudflare:workers';
 import { writeM3U } from '@iptv/playlist';
 import { getXMLTV } from '@/server/xmltv.ts';
+import { clientKey } from '@/lib/clientKey.ts';
 import { handleStreamRssRequest } from '@/server/rss.ts';
 import { getOwncastStreamInfo } from '@/server/owncast.ts';
 import { handleFreshRssRequest } from '@/server/freshrss.ts';
 import { handleB2Request, listObjects } from '@/server/b2.ts';
 import type { StreamInfoResponse } from '@/types/stream.d.ts';
+import type { SubscriptionResult } from '@/types/notification.d.ts';
 
 export { Notifications } from '@/server/notifications.ts';
 export { EmoteWall } from '@/server/emotewall.ts';
@@ -45,6 +47,18 @@ export default {
 				return new Response('Expected Upgrade: websocket', { status: 426 });
 			}
 			return env.EMOTEWALL.getByName('singleton').fetch(request);
+		}
+
+		if (request.method === 'POST' && pathname.startsWith('/notification/') && pathname.endsWith('/subscribe')) {
+			const { success } = await env.SUBSCRIBE_LIMIT.limit({
+				key: clientKey(request.headers.get('CF-Connecting-IP'))
+			});
+			if (!success) {
+				return Response.json(
+					{ ok: false, message: 'too many attempts. try again in a minute.' } satisfies SubscriptionResult,
+					{ status: 429, headers: { 'Retry-After': '60' } }
+				);
+			}
 		}
 
 		if (pathname.startsWith('/notification/') || pathname === '/stream/status') {

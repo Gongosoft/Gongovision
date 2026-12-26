@@ -228,8 +228,8 @@ export class Notifications extends Agent<Env, NotificationState> {
 		}
 
 		if (request.method === 'POST' && path.endsWith('/subscribe')) {
-			const sub: PushSubscription = await request.json();
-			return Response.json(this.subscribe(sub));
+			const result = this.subscribe(await request.json());
+			return Response.json(result, { status: result.ok ? 200 : 400 });
 		}
 
 		if (request.method === 'POST' && path.endsWith('/unsubscribe')) {
@@ -251,8 +251,7 @@ export class Notifications extends Agent<Env, NotificationState> {
 	}
 
 	public subscribe(subscription: PushSubscription): { ok: boolean } {
-		pushChannel.addSubscription(this, subscription);
-		return { ok: true };
+		return { ok: pushChannel.addSubscription(this, subscription) };
 	}
 
 	public unsubscribe(endpoint: string): { ok: boolean } {

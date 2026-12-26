@@ -5,6 +5,11 @@ import { htmlEscape } from 'escape-goat';
 import type { Notifications } from '@/server/notifications.ts';
 import type { NotificationPayload, SubscriptionResult } from '@/types/notification.d.ts';
 
+/** wait between confirmation emails to one address, which anyone can request */
+const RESEND_COOLDOWN = 10 * 60_000;
+/** how long a confirmation link lasts, so made-up addresses don't pile up in the state */
+const UNCONFIRMED_TTL = 7 * 24 * 60 * 60_000;
+
 type EmailOpts = Omit<EmailMessageBuilder, 'from' | 'to'> & { to: string };
 
 async function sendEmail(opts: EmailOpts): Promise<boolean> {
@@ -55,6 +60,29 @@ function liveNotificationEmail(email: string, token: string, payload: Notificati
 	};
 }
 
+function setConfirmationSentAt(agent: Notifications, email: string, confirmationSentAt: number | undefined): void {
+	agent.setState({
+		...agent.state,
+		emailSubscriptions: agent.state.emailSubscriptions.map((s) =>
+			s.email === email ? { ...s, confirmationSentAt } : s
+		)
+	});
+}
+
+/** entries from before `confirmationSentAt` existed are kept */
+function removeExpired(agent: Notifications, exceptEmail: string, now: number): void {
+	agent.setState({
+		...agent.state,
+		emailSubscriptions: agent.state.emailSubscriptions.filter(
+			(s) =>
+				s.confirmed ||
+				s.email === exceptEmail ||
+				!s.confirmationSentAt ||
+				now - s.confirmationSentAt < UNCONFIRMED_TTL
+		)
+	});
+}
+
 async function addSubscription(agent: Notifications, raw: string): Promise<SubscriptionResult> {
 	if (!isEmail(raw)) {
 		return { ok: false, message: 'valid email required.' };
@@ -66,6 +94,13 @@ async function addSubscription(agent: Notifications, raw: string): Promise<Subsc
 		return { ok: true, message: 'already subscribed and confirmed.' };
 	}
 
+	const now = Date.now();
+	if (existing?.confirmationSentAt && now - existing.confirmationSentAt < RESEND_COOLDOWN) {
+		return { ok: true, message: 'confirmation email already sent. check your inbox and spam folder!' };
+	}
+
+	removeExpired(agent, email, now);
+
 	const token = existing?.token ?? crypto.randomUUID();
 	if (!existing) {
 		agent.setState({
@@ -74,7 +109,10 @@ async function addSubscription(agent: Notifications, raw: string): Promise<Subsc
 		});
 	}
 
+	// set before sending so simultaneous requests can't each send one
+	setConfirmationSentAt(agent, email, now);
 	if (!(await sendEmail(confirmationEmail(email, token)))) {
+		setConfirmationSentAt(agent, email, undefined);
 		return { ok: false, message: 'failed to send confirmation email.' };
 	}
 	return {

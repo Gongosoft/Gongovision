@@ -91,7 +91,13 @@ async function subscribe(): Promise<void> {
 			body: JSON.stringify(subJson)
 		});
 		if (!saveRes.ok) {
-			throw new Error(`failed to save subscription (${saveRes.status})`);
+			// or the button would claim to be subscribed after a refresh
+			await sub.unsubscribe();
+			throw new Error(
+				saveRes.status === 429
+					? 'too many attempts. try again in a minute.'
+					: `failed to save subscription (${saveRes.status})`
+			);
 		}
 
 		isSubscribed.value = true;

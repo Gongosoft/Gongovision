@@ -67,6 +67,11 @@ binding = 'R2'
 bucket_name = 'gongo'
 remote = true
 
+[[ratelimits]]
+name = 'SUBSCRIBE_LIMIT'
+namespace_id = '4201'
+simple = { limit = 5, period = 60 }
+
 [[routes]]
 pattern = 'gongo.tv'
 custom_domain = true
@@ -147,6 +152,11 @@ bindings = [
 [[previews.r2_buckets]]
 binding = 'R2'
 bucket_name = 'gongo'
+
+[[previews.ratelimits]]
+name = 'SUBSCRIBE_LIMIT'
+namespace_id = '4202'
+simple = { limit = 5, period = 60 }
 
 [[previews.send_email]]
 name = 'EMAIL'

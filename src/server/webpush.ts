@@ -1,3 +1,4 @@
+import { z } from 'zod';
 import { env } from 'cloudflare:workers';
 import { sendNotification, setVapidDetails, WebPushError } from 'web-push';
 import type { Notifications } from '@/server/notifications.ts';
@@ -5,6 +6,18 @@ import type { NotificationPayload, PushRetryPayload, PushSubscription } from '@/
 
 const RETRY_SECONDS = 60;
 const DEAD_STATUSES = new Set([404, 410]);
+/** they all share the agent's state, which has to fit in one 2 MB row */
+const MAX_SUBSCRIPTIONS = 1000;
+
+/** the key lengths are the ones web-push requires: 65 and at least 16 bytes, base64url encoded */
+const subscriptionSchema = z.object({
+	endpoint: z.url({ protocol: /^https$/ }).max(1024),
+	expirationTime: z.number().nullable().default(null),
+	keys: z.object({
+		p256dh: z.string().regex(/^[\w-]{87}=?$/),
+		auth: z.string().regex(/^[\w-]{22,64}={0,2}$/)
+	})
+}) satisfies z.ZodType<PushSubscription>;
 
 let initialized = false;
 
@@ -32,13 +45,19 @@ function removeSubscriptions(agent: Notifications, endpoints: string[]): void {
 	}
 }
 
-function addSubscription(agent: Notifications, subscription: PushSubscription): void {
-	if (!agent.state.pushSubscriptions.some((s) => s.endpoint === subscription.endpoint)) {
-		agent.setState({
-			...agent.state,
-			pushSubscriptions: [...agent.state.pushSubscriptions, subscription]
-		});
+/** false when the subscription is malformed or the list is full; a known endpoint gets its keys updated */
+function addSubscription(agent: Notifications, subscription: unknown): boolean {
+	const parsed = subscriptionSchema.safeParse(subscription);
+	if (!parsed.success) {
+		return false;
 	}
+	const others = agent.state.pushSubscriptions.filter((s) => s.endpoint !== parsed.data.endpoint);
+	if (others.length >= MAX_SUBSCRIPTIONS) {
+		console.warn('push subscription refused: the list is full');
+		return false;
+	}
+	agent.setState({ ...agent.state, pushSubscriptions: [...others, parsed.data] });
+	return true;
 }
 
 function removeSubscription(agent: Notifications, endpoint: string): void {

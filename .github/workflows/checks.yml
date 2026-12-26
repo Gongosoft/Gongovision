@@ -13,6 +13,7 @@ on:
         wrangler.toml,
         public/**,
         src/**,
+        '!src/android/**',
         '!src/assets/images/emotes/**'
       ]
   push:
@@ -27,6 +28,7 @@ on:
         wrangler.toml,
         public/**,
         src/**,
+        '!src/android/**',
         '!src/assets/images/emotes/**'
       ]
 

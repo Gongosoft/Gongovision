@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<lint>
+	<!-- comes from module.yaml -->
+	<issue id="MissingVersion" severity="ignore" />
+	<!-- media controls elsewhere, such as a watch, need to reach the player -->
+	<issue id="ExportedService" severity="ignore" />
+	<!-- backups are off -->
+	<issue id="DataExtractionRules" severity="ignore" />
+	<!-- numbers that are never 1, or read fine as 1 -->
+	<issue id="PluralsCandidate" severity="ignore" />
+	<!-- three dots are fine -->
+	<issue id="TypographyEllipsis" severity="ignore" />
+	<!-- one density is enough for the few bitmaps there are -->
+	<issue id="IconMissingDensityFolder" severity="ignore" />
+	<issue id="UnusedResources">
+		<!-- replaces the one in Media3 -->
+		<ignore path="res/drawable-xxhdpi/media3_notification_small_icon.png" />
+	</issue>
+</lint>

@@ -1,0 +1,37 @@
+product: android/app
+
+dependencies:
+  - androidx.media3:media3-exoplayer:1.11.2
+  - androidx.media3:media3-exoplayer-hls:1.11.2
+  - androidx.media3:media3-session:1.11.2
+  - androidx.media3:media3-ui:1.11.2
+  - androidx.media3:media3-cast:1.11.2
+  - androidx.mediarouter:mediarouter:1.8.1
+  - androidx.activity:activity-ktx:1.13.1
+  - androidx.core:core-ktx:1.20.0
+  - androidx.recyclerview:recyclerview:1.4.0
+  - org.jetbrains.kotlinx:kotlinx-coroutines-android:1.11.0
+
+settings:
+  junit: junit-4
+  jvm:
+    release: 17
+  android:
+    applicationId: tv.gongo.app
+    compileSdk: 37
+    minSdk: 26
+    versionCode: 8
+    versionName: 1.0.0
+    buildToolsVersion: 36.0.0
+    signing: enabled
+
+test-dependencies:
+  - org.robolectric:robolectric:4.18.1
+
+test-settings:
+  jvm:
+    test:
+      freeJvmArgs:
+        - -Xbootclasspath/a:build/tasks/_android_buildAndroidDebug/gradle-project/build/_kotlin-toolchain-android-root-app/intermediates/compile_and_runtime_r_class_jar/debug/processDebugResources/R.jar
+        - -Xmx3g
+        - --enable-native-access=ALL-UNNAMED

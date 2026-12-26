@@ -61,6 +61,10 @@ async function reconnect(): Promise<void> {
 	clearTimeout(reconnectTimer);
 	nonce.value = Date.now();
 	await nextTick();
+	// paused while waiting to reconnect: the fresh URL is ready for the next play
+	if (pausedAt !== null) {
+		return;
+	}
 	try {
 		await get(audio)?.play();
 	} catch {
@@ -82,7 +86,12 @@ useEventListener(audio, 'play', () => {
 
 useEventListener(audio, 'error', () => {
 	const media = get(audio);
-	if (media?.error?.code === MediaError.MEDIA_ERR_NETWORK && pausedAt === null) {
+	if (!media?.error || pausedAt !== null) {
+		return;
+	}
+	// a failed reconnect reports an unsupported source, with the element still set to play
+	if (media.error.code === MediaError.MEDIA_ERR_NETWORK || !media.paused) {
+		clearTimeout(reconnectTimer);
 		reconnectTimer = setTimeout(() => void reconnect(), RECONNECT_DELAY);
 	}
 });

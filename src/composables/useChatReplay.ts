@@ -50,7 +50,8 @@ function badge(id: string, version: string): ChatBadge | undefined {
 	if (id !== 'subscriber') {
 		return known;
 	}
-	const months = Math.max(1, Number(version));
+	// tier 2 and 3 versions are 2000 and 3000 plus the months
+	const months = Math.max(1, Number(version) % 1000);
 	const url = subBadges.findLast(([tier]) => tier <= months)?.[1] ?? known?.url;
 	return url ? { title: `Subscriber (${months} ${months === 1 ? 'month' : 'months'})`, url } : undefined;
 }

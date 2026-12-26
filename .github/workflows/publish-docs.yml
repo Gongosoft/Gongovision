@@ -36,8 +36,31 @@ jobs:
       - name: Setup uv
         uses: astral-sh/setup-uv@v10.4.2
 
+      # PotatBotat's API refuses requests from GitHub's runners, so only those go through the VPN
+      - name: Connect to VPN
+        env:
+          WIREGUARD_CONFIG: ${{ secrets.WIREGUARD_CONFIG }}
+        run: |
+          if [[ -z $WIREGUARD_CONFIG ]]; then
+            echo '::warning::The WIREGUARD_CONFIG secret is not set, building without the VPN'
+            exit 0
+          fi
+          sudo apt-get update -qq
+          sudo apt-get install -qq --no-install-recommends wireguard-tools
+          ips=$(getent ahostsv4 api.potat.app | awk '{ print $1 "/32" }' | sort -u | paste -sd,)
+          # the runners have no IPv6, and the DNS stays theirs
+          tr -d '\r' <<< "$WIREGUARD_CONFIG" |
+            sed -E "/^DNS/d; s/^(Address = [0-9.\/]+).*/\1/; s|^AllowedIPs.*|AllowedIPs = $ips|" |
+            sudo install -m 600 /dev/stdin /etc/wireguard/vpn.conf
+          sudo wg-quick up vpn
+          curl -sS --max-time 20 -o /dev/null -w 'PotatBotat answered %{http_code}\n' -A 'Mozilla/5.0' https://api.potat.app/help
+
       - name: Build
         run: vp run build:docs
+
+      - name: Disconnect from VPN
+        if: always()
+        run: if sudo test -e /etc/wireguard/vpn.conf; then sudo wg-quick down vpn; fi
 
       - name: Deploy
         if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'

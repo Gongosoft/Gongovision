@@ -2618,8 +2618,8 @@
 		},
 		{
 			"name": "stuCube",
-			"id": "01M77Q7S2NXEZ4AKX6XCPNRSJK",
-			"url": "https://cdn.7tv.app/emote/01M77Q7S2NXEZ4AKX6XCPNRSJK/4x.avif",
+			"id": "01M8V233NVJQA662SXWYBS3KFB",
+			"url": "https://cdn.7tv.app/emote/01M8V233NVJQA662SXWYBS3KFB/4x.avif",
 			"ext": ".avif"
 		},
 		{
@@ -2650,12 +2650,6 @@
 			"name": "hitandrunbert",
 			"id": "01JJA9HYG875WVF02XX9JB6Y19",
 			"url": "https://cdn.7tv.app/emote/01JJA9HYG875WVF02XX9JB6Y19/4x.avif",
-			"ext": ".avif"
-		},
-		{
-			"name": "stuCube",
-			"id": "01M8V233NVJQA662SXWYBS3KFB",
-			"url": "https://cdn.7tv.app/emote/01M8V233NVJQA662SXWYBS3KFB/4x.avif",
 			"ext": ".avif"
 		},
 		{
@@ -2740,6 +2734,24 @@
 			"name": "classicglorp",
 			"id": "01JVD8YWGWDY215CZ7749NRKAW",
 			"url": "https://cdn.7tv.app/emote/01JVD8YWGWDY215CZ7749NRKAW/4x.avif",
+			"ext": ".avif"
+		},
+		{
+			"name": "spoingusFishing",
+			"id": "01H20648JR0000RZ6N0QXF6SGA",
+			"url": "https://cdn.7tv.app/emote/01H20648JR0000RZ6N0QXF6SGA/4x.avif",
+			"ext": ".avif"
+		},
+		{
+			"name": "Nessie",
+			"id": "01GYZYJERG00000BS31E2F6FND",
+			"url": "https://cdn.7tv.app/emote/01GYZYJERG00000BS31E2F6FND/4x.avif",
+			"ext": ".avif"
+		},
+		{
+			"name": "NESSIE",
+			"id": "01HBMCAG900003VHQR9YCTKX41",
+			"url": "https://cdn.7tv.app/emote/01HBMCAG900003VHQR9YCTKX41/4x.avif",
 			"ext": ".avif"
 		}
 	],

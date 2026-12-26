@@ -3,8 +3,10 @@ import MenuTile from '@/components/MenuTile.vue';
 import backSVG from '@/assets/images/arrow-left.svg?raw';
 import { computed } from 'vue';
 import { get } from '@vueuse/core';
+import { useRoute } from 'vue-router';
 import { useMenu } from '@/composables/useMenu.ts';
 
+const route = useRoute();
 const { items, canGoBack, back } = useMenu();
 
 const columns = computed(() => ([2, 4].includes(get(items).length) ? 2 : 3));
@@ -35,6 +37,7 @@ function gridColumn(index: number): string | undefined {
 			@click="back"
 			:style="{ gridColumn: `${columns} / span 2` }" />
 	</nav>
+	<a v-if="route.meta.menu === 'home'" id="dmca" href="mailto:contact@gongo.tv?subject=DMCA">DMCA</a>
 </template>
 
 <style scoped>
@@ -56,6 +59,26 @@ function gridColumn(index: number): string | undefined {
 	& #menu-back {
 		grid-row: 3;
 		margin-top: calc(12 * var(--menu-unit));
+	}
+}
+
+#dmca {
+	background: rgb(0 0 0 / 0.55);
+	border-radius: 0.25rem;
+	bottom: 0.75rem;
+	color: var(--color-text-secondary);
+	font-size: 0.8rem;
+	left: 50%;
+	padding: 0.1rem 0.35rem;
+	position: fixed;
+	text-decoration: none;
+	transform: translateX(-50%);
+	z-index: 1;
+
+	&:hover,
+	&:focus-visible {
+		color: var(--color-text);
+		text-decoration: underline;
 	}
 }
 </style>

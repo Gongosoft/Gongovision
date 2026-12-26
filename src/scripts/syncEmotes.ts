@@ -1,7 +1,7 @@
 import pLimit from 'p-limit';
 import { resolve } from 'path';
 import { getStreamerEmotes } from 'streamer-emotes';
-import { mkdir, readFile, stat, writeFile } from 'fs/promises';
+import { mkdir, readFile, rm, stat, writeFile } from 'fs/promises';
 
 interface Emote {
 	name: string;
@@ -17,6 +17,13 @@ interface ManifestEntry {
 }
 
 type Manifest = Record<string, ManifestEntry[]>;
+
+const EXTENSIONS = ['.avif', '.webp', '.gif', '.png'];
+
+/** `name` is the channel's alias when it has one, which is what gets typed in chat */
+function getSafeName({ name, id }: Emote): string {
+	return name.length > 200 ? `${name.slice(0, 190)}...${id.slice(-8)}` : name;
+}
 
 function getExtension(url: string, contentType: string | null, provider: string): string {
 	if (provider === '7tv') {
@@ -34,8 +41,14 @@ function getExtension(url: string, contentType: string | null, provider: string)
 	return /\.(?<ext>\w+)(?:\?|$)/.exec(url)?.groups?.ext ?? '.idk';
 }
 
-async function downloadEmote(emote: Emote, provider: string, dir: string): Promise<ManifestEntry | null> {
-	const safeName = emote.name.length > 200 ? `${emote.name.slice(0, 190)}...${emote.id.slice(-8)}` : emote.name;
+/** `ownerID` is the emote an existing file with this name came from, if known; another ID means it was replaced */
+async function downloadEmote(
+	emote: Emote,
+	provider: string,
+	dir: string,
+	ownerID = emote.id
+): Promise<ManifestEntry | null> {
+	const safeName = getSafeName(emote);
 
 	const url =
 		provider === '7tv'
@@ -47,12 +60,14 @@ async function downloadEmote(emote: Emote, provider: string, dir: string): Promi
 		return null;
 	}
 
-	for (const ext of ['.avif', '.webp', '.gif', '.png']) {
-		try {
-			await stat(resolve(dir, safeName + ext));
-			return { name: safeName, id: emote.id, url, ext };
-		} catch {
-			/*_*/
+	if (ownerID === emote.id) {
+		for (const ext of EXTENSIONS) {
+			try {
+				await stat(resolve(dir, safeName + ext));
+				return { name: safeName, id: emote.id, url, ext };
+			} catch {
+				/*_*/
+			}
 		}
 	}
 
@@ -67,6 +82,12 @@ async function downloadEmote(emote: Emote, provider: string, dir: string): Promi
 	const ext = getExtension(url, res.headers.get('Content-Type'), provider);
 	const buf = new Uint8Array(await res.arrayBuffer());
 	await writeFile(resolve(dir, safeName + ext), buf);
+	// the emote it replaced may have been another format
+	await Promise.all(
+		EXTENSIONS.filter((other) => other !== ext).map(async (other) =>
+			rm(resolve(dir, safeName + other), { force: true })
+		)
+	);
 	return { name: safeName, id: emote.id, url, ext };
 }
 
@@ -102,13 +123,35 @@ for (const [provider, emotes] of providers) {
 	const dir = resolve(emotesDir, provider);
 	await mkdir(dir, { recursive: true });
 
-	const limit = pLimit(10);
-	const results = await Promise.all(emotes.map(async (e) => limit(async () => downloadEmote(e, provider, dir))));
-	const entries = results.filter((e): e is ManifestEntry => e !== null);
+	const known = manifest[provider] ?? [];
+	const liveIDs = new Set(emotes.map((e) => e.id));
+	// name -> the emote its file came from: the first entry, as later ones used to be listed without a download
+	const owners = new Map<string, string>();
+	for (const { name, id } of known) {
+		if (!owners.has(name)) {
+			owners.set(name, id);
+		}
+	}
+	// two live emotes can share a name; whichever has the file keeps it, so they don't swap every run
+	const wanted = emotes.filter((e) => {
+		const name = getSafeName(e);
+		const owner = owners.get(name);
+		if (owner !== undefined && owner !== e.id && liveIDs.has(owner)) {
+			console.log(`${provider}: skipped ${name} (${e.id}), the name is taken by ${owner}`);
+			return false;
+		}
+		if (owner === undefined) {
+			owners.set(name, e.id);
+		}
+		return true;
+	});
 
-	const oldIDs = new Set((manifest[provider] ?? []).map((e) => e.id));
-	const newIDs = new Set(entries.map((e) => e.id));
-	const missing = (manifest[provider] ?? []).filter((e) => !newIDs.has(e.id));
+	const limit = pLimit(10);
+	const results = await Promise.all(
+		wanted.map(async (e) => limit(async () => downloadEmote(e, provider, dir, owners.get(getSafeName(e)))))
+	);
+	const entries = results.filter((e): e is ManifestEntry => e !== null);
+	const missing = known.filter((e) => !liveIDs.has(e.id));
 
 	console.log(`${provider}: ${entries.length}/${emotes.length} synced`);
 
@@ -120,11 +163,23 @@ for (const [provider, emotes] of providers) {
 		}
 	}
 
+	const updated = [...known];
 	for (const e of entries) {
-		if (!oldIDs.has(e.id)) {
-			manifest[provider]!.push(e);
+		const owner = owners.get(e.name);
+		if (owner !== e.id) {
+			console.log(`${provider}: replaced ${e.name} (${owner} -> ${e.id})`);
+			const index = updated.findIndex((other) => other.name === e.name);
+			updated[index] = e;
+			for (let i = updated.length - 1; i > index; i--) {
+				if (updated[i]!.name === e.name) {
+					updated.splice(i, 1);
+				}
+			}
+		} else if (!updated.some((other) => other.id === e.id && other.name === e.name)) {
+			updated.push(e);
 		}
 	}
+	manifest[provider] = updated;
 }
 
 await writeFile(manifestPath, `${JSON.stringify(manifest, null, '\t')}\n`);

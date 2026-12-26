@@ -11,6 +11,7 @@ on:
         pnpm-workspace.yaml,
         '*config.ts',
         wrangler.toml,
+        public/**,
         src/**,
         '!src/assets/images/emotes/**'
       ]
@@ -24,6 +25,7 @@ on:
         pnpm-workspace.yaml,
         '*config.ts',
         wrangler.toml,
+        public/**,
         src/**,
         '!src/assets/images/emotes/**'
       ]

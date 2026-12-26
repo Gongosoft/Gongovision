@@ -15,7 +15,7 @@ export function useVolumeWheel(
 ): void {
 	function handleWheel(event: WheelEvent): void {
 		const store = toValue(player)?.store;
-		if (!store || store.volumeAvailability !== 'available') {
+		if (!store || store.volumeAvailability !== 'available' || event.deltaY === 0) {
 			return;
 		}
 		if ((event.target as Element | null)?.closest('media-menu')) {

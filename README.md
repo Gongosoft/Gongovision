@@ -11,6 +11,7 @@
 - daxMug
 - [Emote Wall](https://gongo.tv/emotewall) via WebSockets
 - [Emotes](https://gongo.tv/emotes) and stream via [R2](https://www.cloudflare.com/products/r2)
+- [Documentation](https://docs.gongo.tv) built with [Sphinx](https://en.wikipedia.org/wiki/Sphinx_%28documentation_generator%29)
 - [Fingal](https://gongo.tv/fingal)
 - [Gongo](https://gongo.tv/gongo)
 - [Holomatch](https://gongo.tv/holomatch)

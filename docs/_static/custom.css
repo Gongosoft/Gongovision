@@ -1,0 +1,160 @@
+@font-face {
+	font-display: swap;
+	font-family: 'Gohu';
+	src: url('gohu.woff2') format('woff2');
+}
+
+@font-face {
+	font-display: swap;
+	font-family: 'VCR OSD';
+	src: url('vcr-osd-mono.woff2') format('woff2');
+}
+
+.yue h1,
+.globaltoc .caption {
+	font-family: 'VCR OSD', var(--sy-f-heading);
+	font-weight: 400;
+}
+
+:root {
+	--sy-f-heading: 'Gohu', var(--sy-f-sys), sans-serif;
+	--sy-f-text: 'Gohu', var(--sy-f-sys), sans-serif;
+}
+
+html.dark {
+	--sy-c-background: #111;
+	--sy-c-link: #fff942;
+	--sy-c-link-hover: var(--sy-c-link);
+}
+
+/* the accent yellow is unreadable on white */
+html.light {
+	--sy-c-link: var(--accent-a11);
+	--sy-c-link-hover: var(--sy-c-link);
+}
+
+.yue h2 {
+	margin-top: 1.25em;
+}
+
+.yue h3 {
+	margin-top: 1.2em;
+}
+
+/* crops the empty space around the logo */
+.sy-head-brand img {
+	aspect-ratio: 267 / 112;
+	object-fit: cover;
+	object-position: 50% 55%;
+}
+
+.sy-head-socials a,
+.sy-head-actions button,
+.sy-foot-socials a {
+	cursor: pointer;
+	transition: color 0.2s;
+
+	&:hover,
+	&:focus-visible {
+		color: var(--sy-c-link);
+	}
+}
+
+.globaltoc a,
+.localtoc a,
+.sy-head-links a,
+.yue .toctree-wrapper a {
+	transition: color 0.2s;
+
+	&:hover,
+	&:focus-visible {
+		color: var(--sy-c-link);
+	}
+}
+
+.sy-head-socials a,
+.sy-head-actions .theme-switch {
+	font-size: 1.4rem;
+}
+
+/* puts GitHub after the theme switcher, on phones it's inside the menu */
+@media screen and (min-width: 768px) {
+	.sy-head-nav,
+	.sy-head-extra {
+		display: contents;
+	}
+
+	.sy-head-actions {
+		margin-left: 0.5rem;
+	}
+
+	.sy-head-socials {
+		margin-left: 0;
+		order: 1;
+	}
+}
+
+.sy-foot {
+	background: transparent;
+	border-top: 0;
+}
+
+.wplace {
+	border: 0;
+	border-radius: 0.375rem;
+	height: 75vh;
+	width: 100%;
+}
+
+.yue img {
+	border-radius: 0.375rem;
+}
+
+/* the theme inverts diagrams, but they already have a dark version */
+html.dark pre.mermaid > svg {
+	filter: none;
+}
+
+/* emotes, in tables only */
+.yue td img {
+	border-radius: 0;
+	height: 2.5rem;
+	max-width: none;
+}
+
+/* emotes within text */
+.yue img.emote {
+	display: inline-block;
+	height: 1.75rem;
+	margin: 0;
+	vertical-align: middle;
+}
+
+/* variable names, and the range column of the parameter tables (the only four-column ones) */
+.yue table code,
+.yue td:nth-child(2):nth-last-child(3) {
+	white-space: nowrap;
+}
+
+/* leaves room for the replies on phones */
+@media (max-width: 640px) {
+	.yue table.commands {
+		min-width: 0;
+		table-layout: fixed;
+		width: 100%;
+	}
+
+	.yue table.commands :is(td, th) {
+		min-width: 0;
+		overflow-wrap: anywhere;
+		padding-inline: 0.5rem;
+	}
+
+	.yue table.commands :is(td, th):first-child {
+		width: 38%;
+	}
+
+	.yue table.commands code {
+		white-space: normal;
+	}
+}

@@ -1,0 +1,8 @@
+{%- extends "!base.html" -%} {%- block htmltitle -%}
+<title>{% if pagename != root_doc %}{{ title|striptags|e }} | {% endif %}{{ docstitle|striptags|e }}</title>
+{% if pagename.startswith('gongoizer/') %}<style>
+	@view-transition {
+		navigation: auto;
+	}
+</style
+>{% endif %} {%- endblock -%}

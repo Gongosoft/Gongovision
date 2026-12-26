@@ -1,0 +1,21 @@
+[project]
+name = 'gongo-docs'
+version = '0'
+description = 'docs.gongo.tv'
+requires-python = '>=3.13'
+dependencies = [
+	'myst-parser>=5.2',
+	'shibuya>=2026.7.12',
+	'sphinx>=9.2',
+	'sphinx-copybutton>=0.5.2',
+	'sphinx-design>=0.8',
+	'sphinx-sitemap>=2.9.1',
+	'sphinxcontrib-mermaid>=2.1.1',
+	'sphinxext-opengraph>=0.13'
+]
+
+[dependency-groups]
+dev = ['sphinx-autobuild']
+
+[tool.uv]
+package = false

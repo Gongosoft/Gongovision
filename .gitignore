@@ -9,8 +9,11 @@
 /artifacts/
 /dev-dist/
 /dist/
+/docs/.build/
+/docs/.venv/
 /node_modules/
 /public/emulatorjs/emulator.min.css
 /public/emulatorjs/emulator.min.js
 /src/assets/images/osmo/list.json
 /src/types/wrangler.d.ts
+/docs/_ext/__pycache__/

@@ -1,6 +1,6 @@
 import { computed, ref } from 'vue';
 import { clamp } from '@vueuse/shared';
-import { get, useLocalStorage, useMediaQuery, useWindowSize } from '@vueuse/core';
+import { get, StorageSerializers, useLocalStorage, useMediaQuery, useWindowSize } from '@vueuse/core';
 import type { ComputedRef, InjectionKey, Ref, StyleValue } from 'vue';
 
 const CHAT_MAX = 0.85;
@@ -46,12 +46,23 @@ export function useSplitPane(): UseSplitPaneReturn {
 
 	const ideal = computed(() => chatRatioFor16ᱺ9(get(viewW), get(viewH), get(isMobile)));
 	const ceiling = computed(() => (get(ideal) >= CHAT_MIN ? get(ideal) : CHAT_MAX));
-	const ratio = ref<number | null>(null);
+
+	// null follows the ideal ratio as the window resizes; only a size the user dragged to is stored
+	const desktopRatio = useLocalStorage<number | null>('chat:desktop:size', null, {
+		serializer: StorageSerializers.number
+	});
+	const mobileRatio = useLocalStorage<number | null>('chat:mobile:size', null, {
+		serializer: StorageSerializers.number
+	});
+
+	function currentRatio(): Ref<number | null> {
+		return get(isMobile) ? mobileRatio : desktopRatio;
+	}
 
 	const chatRatio = computed({
-		get: (): number => get(ratio) ?? (get(ideal) >= CHAT_MIN ? get(ideal) : 0.25),
+		get: (): number => get(currentRatio()) ?? (get(ideal) >= CHAT_MIN ? get(ideal) : 0.25),
 		set: (value: number): void => {
-			ratio.value = value;
+			currentRatio().value = value;
 		}
 	});
 
@@ -96,6 +107,8 @@ export function useSplitPane(): UseSplitPaneReturn {
 
 		if (position < HIDE_EDGE) {
 			hidden.value = true;
+			// don't remember the sliver it was dragged through on the way out
+			currentRatio().value = null;
 			dragging.value = false;
 			return;
 		}
@@ -105,7 +118,7 @@ export function useSplitPane(): UseSplitPaneReturn {
 		if (position > limit + FLIP_EDGE) {
 			const flipSide: 'start' | 'end' = get(side) === 'start' ? 'end' : 'start';
 			currentSide().value = flipSide;
-			chatRatio.value = clamp(chatRatioFor16ᱺ9(get(viewW), get(viewH), get(isMobile)), CHAT_MIN, limit);
+			currentRatio().value = get(ideal) >= CHAT_MIN ? null : CHAT_MIN;
 			dragging.value = false;
 			return;
 		}
@@ -118,12 +131,12 @@ export function useSplitPane(): UseSplitPaneReturn {
 			return;
 		}
 		currentSide().value = sideName;
-		chatRatio.value = get(ideal) >= CHAT_MIN ? get(ideal) : 0.33;
+		currentRatio().value = get(ideal) >= CHAT_MIN ? null : 0.33;
 		hidden.value = false;
 	}
 
 	function snapTo16ᱺ9(): void {
-		ratio.value = null;
+		currentRatio().value = null;
 		hidden.value = false;
 	}
 

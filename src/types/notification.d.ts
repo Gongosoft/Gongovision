@@ -39,6 +39,8 @@ export interface EmailSubscription {
 	email: string;
 	token: string;
 	confirmed: boolean;
+	/** when the last confirmation email went out, missing on older entries */
+	confirmationSentAt?: number;
 }
 
 export interface SubscriptionResult {

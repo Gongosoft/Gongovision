@@ -93,10 +93,10 @@ function pickClip(exclude?: string): string | null {
 	return pool[Math.floor(Math.random() * pool.length)]!.name;
 }
 
-function goRandom(): void {
+function goRandom(replace = false): void {
 	const name = pickClip();
 	if (name) {
-		router.push(`/clips/${encodeURIComponent(name)}`);
+		router[replace ? 'replace' : 'push'](`/clips/${encodeURIComponent(name)}`);
 	}
 }
 
@@ -121,7 +121,8 @@ watchEffect(
 		}
 		const current = get(clip);
 		if (!current) {
-			goRandom();
+			// not a push, or Back would land here and get sent to another clip
+			goRandom(true);
 			return;
 		}
 		const seen = get(played) ?? [];

@@ -46,9 +46,11 @@ async function rewriteRSS(response: Response, request: Request): Promise<Respons
 
 	if (ct.includes('xml') || ct.includes('rss') || ct.includes('opml')) {
 		let text = await response.text();
-		text = text.replace(/https:\/\/rss\.[^\s"'<>]+?\/api\/query\.php\?[^\s"'<>]+/g, (match) =>
-			rewriteURL(match, origin)
-		);
+		text = text.replace(/https:\/\/rss\.[^\s"'<>]+?\/api\/query\.php\?[^\s"'<>\]]+/g, (match) => {
+			const url = rewriteURL(match, origin);
+			// keep the escaping of the original: CDATA sections may hold bare ampersands
+			return match.includes('&amp;') ? url.replaceAll('&', '&amp;') : url;
+		});
 		if (ct.includes('opml')) {
 			text = text.replace(/http:\/\/[^/\s"'<>]+\//g, 'http://rss-bridge/');
 		}

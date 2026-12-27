@@ -1,12 +1,27 @@
 <script setup lang="ts">
+import DMCA from '@/components/DMCA.vue';
 import MenuTile from '@/components/MenuTile.vue';
 import backSVG from '@/assets/images/arrow-left.svg?raw';
 import { get } from '@vueuse/core';
 import { computed, onMounted } from 'vue';
 import { useMenu } from '@/composables/useMenu.ts';
 import { prefetchVODs } from '@/composables/useVODs.ts';
+import { RouterLink, useRoute, useRouter } from 'vue-router';
 
+const route = useRoute();
+const router = useRouter();
 const { items, canGoBack, back } = useMenu();
+
+/** opened by its address, so it can be linked to and the back button closes it */
+const dmcaOpen = computed({
+	get: () => route.name === 'DMCA',
+	set: (open) => {
+		// not back(), as a double click on the close button would leave the site
+		if (!open && route.name === 'DMCA') {
+			void router.replace('/');
+		}
+	}
+});
 
 // Warming the shared VOD request makes the /vods navigation instant instead of a spinner.
 // Idle so it never competes with the menu's own assets.
@@ -46,6 +61,10 @@ function gridColumn(index: number): string | undefined {
 			@click="back"
 			:style="{ gridColumn: `${columns} / span 2` }" />
 	</nav>
+	<template v-if="!canGoBack">
+		<RouterLink id="dmca" to="/dmca">DMCA</RouterLink>
+		<DMCA v-model:open="dmcaOpen" />
+	</template>
 </template>
 
 <style scoped>
@@ -67,6 +86,25 @@ function gridColumn(index: number): string | undefined {
 	& #menu-back {
 		grid-row: 3;
 		margin-top: calc(12 * var(--menu-unit));
+	}
+}
+
+#dmca {
+	background: rgb(0 0 0 / 0.55);
+	bottom: 0.75rem;
+	color: var(--color-text-secondary);
+	font-size: 14px;
+	left: 50%;
+	padding: 0.1rem 0.35rem;
+	position: fixed;
+	text-decoration: none;
+	transform: translateX(-50%);
+	z-index: 1;
+
+	&:hover,
+	&:focus-visible {
+		color: var(--color-text);
+		text-decoration: underline;
 	}
 }
 </style>

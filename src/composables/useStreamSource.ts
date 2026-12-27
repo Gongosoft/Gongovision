@@ -10,8 +10,14 @@ const owncastStatus = ref<OwncastStatus | null>(null);
 const owncastUnreachable = ref(false);
 let owncastFailures = 0;
 
+/** `?live` on the dev server: show the player whether or not the stream is, to work on what's in it */
+const pretendLive = import.meta.env.DEV && new URLSearchParams(location.search).has('live');
+
 /** null until Owncast first answers */
 const isStreamLive = computed<boolean | null>(() => {
+	if (pretendLive) {
+		return true;
+	}
 	if (get(owncastUnreachable)) {
 		return false;
 	}

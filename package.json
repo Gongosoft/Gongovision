@@ -25,6 +25,7 @@
 		"fmt:check": "vp fmt --disable-nested-config --check",
 		"lint": "vp lint",
 		"lint:fix": "vp lint --fix",
+		"optimize:docs": "uv run --script docs/_scripts/optimize_images.py",
 		"prepare": "vp config && wrangler types src/types/wrangler.d.ts",
 		"preview": "vp preview",
 		"sync": "vpx src/scripts/syncEmotes.ts",

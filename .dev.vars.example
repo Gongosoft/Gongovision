@@ -6,5 +6,5 @@ B2_APPLICATION_KEY_ID=''
 SCHEDULE_PUSH_TOKEN='local-dev-token'
 # https://dev.twitch.tv/docs/authentication/register-app
 TWITCH_CLIENT_SECRET=''
-# bun web-push generate-vapid-keys
+# vpx web-push generate-vapid-keys
 VAPID_PRIVATE_KEY=''

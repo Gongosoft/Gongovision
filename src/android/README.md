@@ -27,8 +27,8 @@ The APKs are `build/tasks/_android_buildAndroidDebug/gradle-project-debug.apk` a
 2. Commit that, then push a tag with the same version:
 
 ```bash
-git tag -as android-v1.0.0 -m "Gongo for Android 1.0.0"
-git push origin main android-v1.0.0
+git tag -as android-vX.X.X -m "Gongo for Android X.X.X"
+git push origin main android-vX.X.X
 ```
 
 [The workflow](../../.github/workflows/publish-android.yml) tests and signs it, and publishes `gongo.apk` as a GitHub release.  

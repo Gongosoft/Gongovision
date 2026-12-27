@@ -4,6 +4,8 @@ import '@/styles/status.css';
 import '@videojs/html/video/skin';
 import '@videojs/html/video/player';
 import SplitPane from '@/components/SplitPane.vue';
+import UIButton from '@/components/ui/UIButton.vue';
+import UIStatus from '@/components/ui/UIStatus.vue';
 import ChatReplay from '@/components/ChatReplay.vue';
 import SplitPaneEdges from '@/components/SplitPaneEdges.vue';
 import fallbackThumb from '@/assets/images/thumbnails/fallback.avif';
@@ -83,11 +85,10 @@ useMediaSession(metadata);
 
 <template>
 	<div class="scene scene-dark">
-		<div v-if="loading || error || !vod" class="status">
-			<span v-if="loading">loading VOD...</span>
-			<span v-else class="status-error">{{ error || 'VOD not found' }}</span>
-			<a v-if="!loading" href="/vods" class="status-retry">back to VODs</a>
-		</div>
+		<div v-if="loading" class="status">loading VOD...</div>
+		<UIStatus v-else-if="error || !vod" error :message="error || 'VOD not found'">
+			<UIButton to="/vods">back to VODs</UIButton>
+		</UIStatus>
 		<SplitPane v-else id="vod" :collapsed="!hasChat">
 			<video-player>
 				<video-skin>

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import UIButton from '@/components/ui/UIButton.vue';
 import { useScroll } from '@vueuse/core';
 import { formatTimestamp } from '@/utils/format.ts';
 import { computed, useTemplateRef, watch } from 'vue';
@@ -96,16 +97,14 @@ watch(
 				</span>
 			</li>
 		</ol>
-		<button v-if="!pinned" type="button" class="chat-resume" @click="scrollToBottom">
-			Chat Paused Due to Scroll
-		</button>
+		<UIButton v-if="!pinned" class="chat-resume" @click="scrollToBottom"> Chat Paused Due to Scroll </UIButton>
 	</div>
 </template>
 
 <style scoped>
 .chat-replay {
-	background: #191919;
-	color: #efeff1;
+	background: var(--color-surface);
+	color: var(--color-text);
 	font-family: 'Inter';
 	height: 100%;
 	position: relative;
@@ -126,16 +125,16 @@ watch(
 		padding: 0.3125rem 1.25rem 0.3125rem 0.625rem;
 
 		&:nth-of-type(odd) {
-			background-color: #191919;
+			background-color: var(--color-surface);
 		}
 
 		&:nth-of-type(even) {
-			background-color: #222;
+			background-color: var(--color-surface-alt);
 		}
 
 		&.chat-notice {
-			background-color: #2f2445;
-			border-left: 4px solid #9147ff;
+			background-color: var(--color-hover);
+			border-left: 4px solid var(--color-primary);
 			padding-left: calc(0.625rem - 4px);
 		}
 
@@ -145,7 +144,7 @@ watch(
 	}
 
 	& .chat-time {
-		color: #adadb8;
+		color: var(--color-text-muted);
 		font-size: 0.75rem;
 		font-variant-numeric: tabular-nums;
 		margin-right: 0.3125rem;
@@ -216,7 +215,7 @@ watch(
 	}
 
 	& .chat-link {
-		color: #bf94ff;
+		color: var(--color-primary);
 		text-decoration: none;
 
 		&:hover {
@@ -225,24 +224,11 @@ watch(
 	}
 
 	& .chat-resume {
-		background: rgba(0, 0, 0, 0.45);
-		border: none;
-		border-radius: 4px;
 		bottom: 0.75rem;
-		color: #efeff1;
-		cursor: pointer;
-		font: inherit;
-		font-size: 0.8125rem;
-		font-weight: 700;
 		left: 50%;
-		padding: 0.4rem 1rem;
 		position: absolute;
 		transform: translateX(-50%);
 		white-space: nowrap;
-
-		&:hover {
-			background: rgba(90, 90, 90, 0.55);
-		}
 	}
 }
 </style>

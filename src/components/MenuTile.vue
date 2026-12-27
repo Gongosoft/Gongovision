@@ -43,11 +43,11 @@ watch(
 	<component :is="tag" v-bind="attributes" class="menu-tile" :title="title ?? label" @mouseenter="onHover">
 		<span
 			v-if="isSVG"
-			class="icon"
+			class="icon icon-shadow"
 			:class="{ 'icon-animated': animated }"
 			:style="{ '--icon-fill': fill, '--hue-delay': hueDelay }"
 			v-html="icon" />
-		<img v-else-if="icon" class="icon-image" :src="icon" />
+		<img v-else-if="icon" class="icon-image icon-shadow" :src="icon" />
 		<span class="label" :style="{ '--menu-label-chars': label.length }">{{ label }}</span>
 	</component>
 </template>
@@ -55,6 +55,7 @@ watch(
 <style scoped>
 .menu-tile {
 	all: unset;
+	--icon-size: var(--menu-icon-size);
 	align-items: center;
 	cursor: pointer;
 	display: flex;
@@ -69,18 +70,6 @@ watch(
 	&:disabled {
 		cursor: not-allowed;
 		opacity: 0.4;
-	}
-
-	/* --px is one icon pixel, so the hard shadow stays on the icon's pixel grid */
-	& .icon,
-	& .icon-image {
-		--px: calc(var(--menu-icon-size) / 24);
-		--shadow: drop-shadow(calc(var(--px) * 2) calc(var(--px) * 2) 0 #000);
-		display: block;
-		filter: var(--shadow);
-		height: var(--menu-icon-size);
-		transition: filter 0.25s ease-out;
-		width: var(--menu-icon-size);
 	}
 
 	& .icon-image {
@@ -99,20 +88,13 @@ watch(
 		}
 	}
 
-	&:hover .icon,
-	&:hover .icon-image {
-		filter: var(--shadow) drop-shadow(0 0 2px #fff) drop-shadow(0 0 6px rgb(255 255 255 / 0.8))
-			drop-shadow(0 0 14px rgb(255 255 255 / 0.45));
-	}
-
 	&:hover .icon :deep(svg) {
 		animation-play-state: running;
 	}
 
 	& .label {
 		--px: 0.09765625em;
-		background: rgb(0 0 0 / 0.55);
-		border-radius: 0.25rem;
+		background: color-mix(in srgb, var(--color-surface) 75%, transparent);
 		font-family: 'VCR OSD';
 		font-size: min(
 			var(--menu-label-size),

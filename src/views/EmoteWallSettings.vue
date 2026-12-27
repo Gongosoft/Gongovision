@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import '@/styles/tweakpane.css';
 import '@/styles/emotewall.css';
 import { useIdle } from '@vueuse/core';
 import { useEmoteWall } from '@/composables/useEmoteWall.ts';
@@ -494,7 +495,7 @@ onBeforeUnmount(() => {
 	z-index: 10;
 
 	& :deep(.tp-rotv) {
-		font-size: 13px;
+		font-size: 14px;
 		--tp-blade-value-width: 120px;
 		--tp-container-unit-size: 24px;
 	}

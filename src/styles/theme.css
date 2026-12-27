@@ -1,16 +1,31 @@
+/* The site's look: neon on near-black violet, square and hard-edged. Components: src/components/ui/. */
 :root {
 	color-scheme: dark;
-	--color-accent: #fff942;
-	--color-bg: #212121;
+
+	/* what a colour is for: purple for structure and hovering, green for what's on, amber for numbers and focus */
+	--color-primary: #b36bff;
+	--color-primary-soft: #9d7bff;
+	--color-active: #3dff7a;
+	--color-active-soft: #a6ffcb;
+	--color-accent: #ffd23f;
+	--color-error: #ff5a66;
+
+	--color-bg: #07060d;
 	--color-black: #000;
-	--color-border-light: #333;
-	--color-border: #2a2a2a;
+	--color-surface: #0b0a14;
+	--color-surface-alt: #120e20;
+	--color-border: #352a4f;
+	--color-border-light: #5b4788;
+	--color-hover: rgb(179 107 255 / 0.14);
 	--color-edge-hover: rgba(255, 255, 255, 0.04);
-	--color-error: #e44;
 	--color-overlay-glass: rgba(0, 0, 0, 0.42);
-	--color-surface-alt: #1a1a1a;
-	--color-surface: #111;
-	--color-text-muted: #666;
-	--color-text-secondary: #ccc;
-	--color-text: #eee;
+
+	--color-text: #f2ecff;
+	--color-text-secondary: #d3c9e8;
+	--color-text-muted: #ab9fc6;
+
+	/* Gohu is drawn on a 14px grid and VCR OSD on a 10.24px one: other sizes blur */
+	--font-body: 'Gohu', monospace;
+	--font-head: 'Trek Text Beijing', 'VCR OSD', monospace;
+	--font-number: 'VCR OSD', monospace;
 }

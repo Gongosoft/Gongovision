@@ -34,7 +34,7 @@ Stops the stream after 5 to 90 minutes. Pick the same time again to cancel.
 
 ![The TV guide](/_static/images/stream/guide.avif){w=640px}
 
-Times are approximate and in your time zone. Click Osmo in the corner to change the theme. The button is hidden when there's no schedule.
+Times are approximate and in your time zone. Click Osmo to change the theme; some of them are classic Mac OS ones from [Mac Themes Garden](https://macthemes.garden). The button is hidden when there's no schedule.
 
 ## Chat
 

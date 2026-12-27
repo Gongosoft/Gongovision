@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import osmoBased from '@/assets/images/emotes/7tv/osmoBased.avif';
-import { useGuideTheme } from '@/composables/useGuideTheme.ts';
-import { computed, nextTick, ref, shallowRef, useTemplateRef, watch } from 'vue';
+import { computed, nextTick, ref, useTemplateRef, watch } from 'vue';
+import { useKaleidoscopeTheme } from '@/composables/useKaleidoscopeTheme.ts';
 import {
-	promiseTimeout,
+	get,
 	useDevicePixelRatio,
 	useEventListener,
 	useMediaQuery,
@@ -18,73 +18,67 @@ const {
 	stale = false
 } = defineProps<{
 	rows: GuideRow[];
-	/** wall-clock time for the header */
-	clock: number;
+	/** the time where the viewer is, which is also the zone the rows' times are shown in */
+	clock: Temporal.ZonedDateTime;
 	stale?: boolean;
 }>();
 
 const open = defineModel<boolean>('open', { required: true });
 
-const root = useTemplateRef<HTMLElement>('root');
 const panel = useTemplateRef<HTMLElement>('panel');
 const list = useTemplateRef<HTMLElement>('list');
-const closeButton = useTemplateRef<HTMLButtonElement>('closeButton');
 
 const reduceMotion = useMediaQuery('(prefers-reduced-motion: reduce)');
 
-const guideTheme = useGuideTheme();
-const { theme, credit } = guideTheme;
+const { theme, cycle } = useKaleidoscopeTheme();
+const themeTitle = computed(() => {
+	const { name, credit } = get(theme);
+	return `Theme: ${name}${credit ? ` (${credit})` : ''}. Click for the next one`;
+});
 
 /**
- * Mac theme art is drawn at a whole number of screen pixels per theme pixel, so it stays sharp:
- * about 2 CSS pixels in a big player, about 1 in a small one (the CSS picks between them).
+ * Kaleidoscope art is drawn at a whole number of screen pixels per theme pixel, so it stays sharp. These
+ * are about 2, 1.5 and 1 CSS pixels; the CSS picks one by how much room there is.
  */
 const { pixelRatio } = useDevicePixelRatio();
 const themeStyle = computed(() => {
-	const ratio = pixelRatio.value || 1;
+	const ratio = get(pixelRatio) || 1;
 	const pixels = (target: number): string => `${Math.max(1, Math.round(target * ratio)) / ratio}px`;
-	return { ...guideTheme.vars.value, '--kpx-big': pixels(2), '--kpx-small': pixels(1), '--kfo': pixels(1) };
-});
-
-/** times are shown in the viewer's own time zone and format */
-const timeFormat = new Intl.DateTimeFormat(undefined, { hour: 'numeric', minute: '2-digit' });
-/** the clock also names the zone (e.g. "11:05 PM PST"), so it's clear the times are the viewer's own */
-const clockFormat = new Intl.DateTimeFormat(undefined, { hour: 'numeric', minute: '2-digit', timeZoneName: 'short' });
-
-/** the time and the zone apart, so the narrowest layout can drop the zone */
-const clockLabel = computed(() => {
-	const parts = clockFormat.formatToParts(clock);
 	return {
-		time: parts
-			.filter((part) => part.type !== 'timeZoneName')
-			.map((part) => part.value)
-			.join('')
-			.trim(),
-		zone: parts.find((part) => part.type === 'timeZoneName')?.value ?? ''
+		...get(theme).vars,
+		'--kpx-big': pixels(2),
+		'--kpx-medium': pixels(1.5),
+		'--kpx-small': pixels(1),
+		'--kfo': pixels(1)
 	};
 });
 
-function timeLabel(row: GuideRow): string {
-	if (row.state === 'now') {
+// ------------------------------------------------------------------ times, in the viewer's zone and format
+
+const TIME: Intl.DateTimeFormatOptions = { hour: 'numeric', minute: '2-digit' };
+
+/** the zone's short name, eg. PST or GMT+2, so it's clear that the times are the viewer's own */
+const zone = computed(() => {
+	const { timeZoneId, epochMilliseconds } = clock;
+	return new Intl.DateTimeFormat(undefined, { timeZone: timeZoneId, timeZoneName: 'short' })
+		.formatToParts(epochMilliseconds)
+		.find(({ type }) => type === 'timeZoneName')?.value;
+});
+
+function timeLabel({ state, type, start }: GuideRow): string {
+	if (state === 'now') {
 		return 'NOW';
 	}
-	if (row.type === 'intermission') {
+	if (type === 'intermission') {
 		return '';
 	}
-	const time = timeFormat.format(row.start);
-	return row.state === 'next' ? `~${time}` : time;
+	const time = Temporal.Instant.fromEpochMilliseconds(start)
+		.toZonedDateTimeISO(clock.timeZoneId)
+		.toLocaleString(undefined, TIME);
+	return state === 'next' ? `~${time}` : time;
 }
 
-/** stays true while the closing animation runs, after `open` has gone false */
-const shown = ref(false);
-/** the panel is hidden while the outlines zoom */
-const zooming = ref(false);
-/** each open or close bumps this, so an older animation stops where it is */
-let animation = 0;
-
-function close(): void {
-	open.value = false;
-}
+// ------------------------------------------------------------------ keeping NOW in view
 
 /**
  * The NOW row stays in the middle of the list (as far as the list can scroll) until the viewer
@@ -95,7 +89,7 @@ let followNow = true;
 let lastScrollTop = -1;
 
 function scrollToNow(): void {
-	const container = list.value;
+	const container = get(list);
 	const row = container?.querySelector<HTMLElement>('[data-now]');
 	if (!followNow || !container || !row) {
 		return;
@@ -106,7 +100,8 @@ function scrollToNow(): void {
 
 /** a scroll we didn't make is the viewer's, so stop following NOW until the guide is reopened */
 function onListScroll(): void {
-	if (list.value && Math.abs(list.value.scrollTop - lastScrollTop) > 2) {
+	const container = get(list);
+	if (container && Math.abs(container.scrollTop - lastScrollTop) > 2) {
 		followNow = false;
 	}
 }
@@ -120,7 +115,7 @@ const switching = ref<string | null>(null);
 const switchEnd = useTimeoutFn(() => (switching.value = null), 700, { immediate: false });
 
 watch(nowKey, async (key, previous) => {
-	if (shown.value && key && previous && !reduceMotion.value) {
+	if (get(open) && key && previous && !get(reduceMotion)) {
 		switching.value = key;
 		switchEnd.start();
 	}
@@ -128,125 +123,39 @@ watch(nowKey, async (key, previous) => {
 	scrollToNow();
 });
 
-/** a new theme can bring a new font, which changes the rows' heights */
-watch(theme, async () => {
-	if (!shown.value) {
-		return;
-	}
+/** themes have their own fonts, and row heights change once those have loaded */
+async function settle(): Promise<void> {
 	await nextTick();
+	scrollToNow();
 	await document.fonts.ready;
 	scrollToNow();
-});
+}
+
+watch(theme, settle);
 
 // ------------------------------------------------------------------ opening and closing
 
-interface Box {
-	left: number;
-	top: number;
-	width: number;
-	height: number;
-}
-
-const ZOOM_STEPS = 7;
-const ZOOM_FRAME_MS = 45;
-const ZOOM_TRAIL = 3;
-
-const zoomBoxes = shallowRef<(Box & { key: number })[]>([]);
-
-function lerp(from: number, to: number, t: number): number {
-	return from + (to - from) * t;
-}
-
-function boxOf(element: Element | null | undefined, origin: DOMRect): Box | null {
-	const rect = element?.getBoundingClientRect();
-	if (!rect?.width || !rect.height) {
-		return null;
-	}
-	return { left: rect.left - origin.left, top: rect.top - origin.top, width: rect.width, height: rect.height };
-}
-
-/**
- * The classic window zoom: hollow outlines step between the Guide button and the panel at a
- * low frame rate, the last few staying as a trail. Skipped when motion is reduced.
- */
-async function zoom(direction: 'open' | 'close', run: number): Promise<void> {
-	const origin = root.value?.getBoundingClientRect();
-	const target = origin && boxOf(panel.value, origin);
-	if (!origin || !target || reduceMotion.value) {
-		return;
-	}
-	const button = boxOf(document.querySelector('[data-guide-button]'), origin) ?? {
-		left: origin.width / 2 - 8,
-		top: origin.height / 2 - 8,
-		width: 16,
-		height: 16
-	};
-	const [from, to] = direction === 'open' ? [button, target] : [target, button];
-	for (let step = 1; step <= ZOOM_STEPS; step++) {
-		if (run !== animation) {
-			return;
-		}
-		// ease out: big jumps first, then settling into place
-		const t = 1 - (1 - step / ZOOM_STEPS) ** 2;
-		const box = {
-			key: step,
-			left: lerp(from.left, to.left, t),
-			top: lerp(from.top, to.top, t),
-			width: lerp(from.width, to.width, t),
-			height: lerp(from.height, to.height, t)
-		};
-		zoomBoxes.value = [...zoomBoxes.value.slice(-(ZOOM_TRAIL - 1)), box];
-		// one frame after another, on purpose
-		// oxlint-disable-next-line eslint/no-await-in-loop
-		await promiseTimeout(ZOOM_FRAME_MS);
-	}
-	zoomBoxes.value = [];
-}
-
 let returnFocus: HTMLElement | null = null;
+
+function close(): void {
+	open.value = false;
+}
 
 watch(
 	open,
 	async (isOpen) => {
-		const run = ++animation;
-		zoomBoxes.value = [];
 		if (isOpen) {
-			if (!shown.value) {
-				returnFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-			}
-			shown.value = true;
-			zooming.value = true;
+			returnFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
 			followNow = true;
-			// the saved theme, if it isn't the default, but don't hold the guide up for long
-			await Promise.race([guideTheme.start(), promiseTimeout(800)]);
-			if (run !== animation) {
-				return;
-			}
 			await nextTick();
-			scrollToNow();
-			await zoom('open', run);
-			if (run !== animation) {
-				return;
-			}
-			zooming.value = false;
-			await nextTick();
-			closeButton.value?.focus({ preventScroll: true });
-			// row heights change once the guide's font has loaded
-			await document.fonts.ready;
-			scrollToNow();
-		} else if (shown.value) {
-			zooming.value = true;
-			await zoom('close', run);
-			if (run !== animation) {
-				return;
-			}
-			shown.value = false;
-			zooming.value = false;
-			if (returnFocus?.isConnected) {
-				returnFocus.focus({ preventScroll: true });
-			}
-			returnFocus = null;
+			get(panel)?.focus({ preventScroll: true });
+			await settle();
+			return;
 		}
+		if (returnFocus?.isConnected) {
+			returnFocus.focus({ preventScroll: true });
+		}
+		returnFocus = null;
 	},
 	{ immediate: true }
 );
@@ -255,14 +164,14 @@ watch(
 
 /** keep Tab inside the panel */
 function trapTab(event: KeyboardEvent): void {
-	const focusable = [...(panel.value?.querySelectorAll<HTMLElement>('a[href], button') ?? [])];
+	const focusable = [...(get(panel)?.querySelectorAll<HTMLElement>('a[href], button') ?? [])];
 	const [first] = focusable;
 	const last = focusable.at(-1);
 	if (!first || !last) {
 		return;
 	}
-	// the panel itself takes focus when a blank spot is clicked
-	const onPanel = document.activeElement === panel.value;
+	// the panel itself has focus at first, and when a blank spot is clicked
+	const onPanel = document.activeElement === get(panel);
 	if (event.shiftKey && (document.activeElement === first || onPanel)) {
 		event.preventDefault();
 		last.focus();
@@ -286,7 +195,7 @@ function onKeydown(event: KeyboardEvent): void {
 
 // backup for when focus has somehow left the guide: Esc still closes it
 useEventListener(window, 'keydown', (event: KeyboardEvent) => {
-	if (open.value && event.key === 'Escape' && !panel.value?.contains(document.activeElement)) {
+	if (get(open) && event.key === 'Escape' && !get(panel)?.contains(document.activeElement)) {
 		event.preventDefault();
 		close();
 	}
@@ -295,10 +204,8 @@ useEventListener(window, 'keydown', (event: KeyboardEvent) => {
 
 <template>
 	<div
-		v-if="shown"
-		ref="root"
+		v-if="open"
 		class="tv-guide"
-		:class="{ zooming }"
 		:data-family="theme.family"
 		:data-theme="theme.id"
 		:style="themeStyle"
@@ -321,25 +228,17 @@ useEventListener(window, 'keydown', (event: KeyboardEvent) => {
 					<button
 						type="button"
 						class="theme-button"
-						:title="credit"
-						:aria-label="`Change the guide's look. ${credit}`"
-						@click="guideTheme.cycle()">
+						:title="themeTitle"
+						:aria-label="themeTitle"
+						@click="cycle">
 						<img class="logo" :src="osmoBased" alt="" width="128" height="128" />
 					</button>
 					<span class="brand-name">GONGO.TV GUIDE</span>
 				</span>
-				<time class="clock" :datetime="new Date(clock).toISOString()">
-					{{ clockLabel.time }}<span v-if="clockLabel.zone" class="zone">&nbsp;{{ clockLabel.zone }}</span>
+				<time class="clock" :datetime="clock.toInstant().toString()" :title="clock.timeZoneId">
+					{{ clock.toLocaleString(undefined, TIME) }}<span v-if="zone" class="zone">&nbsp;{{ zone }}</span>
 				</time>
-				<button
-					ref="closeButton"
-					type="button"
-					class="close"
-					aria-label="Close guide"
-					title="Close (G)"
-					@click="close">
-					✕
-				</button>
+				<button type="button" class="close" aria-label="Close guide" title="Close (G)" @click="close">✕</button>
 			</header>
 			<ol ref="list" class="rows" @scroll.passive="onListScroll">
 				<li
@@ -370,19 +269,9 @@ useEventListener(window, 'keydown', (event: KeyboardEvent) => {
 			<footer class="footer">
 				<span>Times are approximate -- There's no guarantee</span>
 				<span v-if="stale" class="stale">Schedule may be out of date</span>
+				<span v-else-if="theme.credit" class="credit">{{ theme.name }} ({{ theme.credit }})</span>
 			</footer>
 		</section>
-		<span
-			v-for="box in zoomBoxes"
-			:key="box.key"
-			class="zoom-box"
-			aria-hidden="true"
-			:style="{
-				left: `${box.left}px`,
-				top: `${box.top}px`,
-				width: `${box.width}px`,
-				height: `${box.height}px`
-			}"></span>
 	</div>
 </template>
 
@@ -397,7 +286,7 @@ useEventListener(window, 'keydown', (event: KeyboardEvent) => {
 	--g-line: #5c3d91;
 	--g-text: #ece4ff;
 	--g-muted: #a08cc8;
-	--g-accent: var(--color-accent, #fff942);
+	--g-accent: #fff942;
 	--g-clock: var(--g-accent);
 	--g-link: var(--g-accent);
 
@@ -408,7 +297,8 @@ useEventListener(window, 'keydown', (event: KeyboardEvent) => {
 	--g-font: 'VCR OSD';
 	--g-font-title: var(--g-font);
 	--g-font-note: 'RuneScape Bold';
-	/* RuneScape draws small: the small print is an eighth larger to match */
+	/* RuneScape draws small, so it is an eighth larger wherever it's used */
+	--g-size: 16px;
 	--g-note-size: 1.125em;
 
 	font-family: var(--g-font), monospace;
@@ -419,10 +309,6 @@ useEventListener(window, 'keydown', (event: KeyboardEvent) => {
 	position: absolute;
 	/* above the player's controls (z-index 30) and play/pause flash (z-index 20) */
 	z-index: 40;
-
-	&.zooming .panel {
-		visibility: hidden;
-	}
 }
 
 .panel {
@@ -435,7 +321,7 @@ useEventListener(window, 'keydown', (event: KeyboardEvent) => {
 	color: var(--g-text);
 	display: flex;
 	flex-direction: column;
-	font-size: 16px;
+	font-size: var(--g-size);
 	margin: 1rem;
 	max-height: calc(100% - 2rem);
 	max-width: 640px;
@@ -468,6 +354,7 @@ useEventListener(window, 'keydown', (event: KeyboardEvent) => {
 
 .brand-name {
 	font-family: var(--g-font-title), monospace;
+	white-space: nowrap;
 }
 
 .theme-button {
@@ -533,14 +420,14 @@ useEventListener(window, 'keydown', (event: KeyboardEvent) => {
 	background: var(--g-cell);
 	border-bottom: 1px solid var(--g-line);
 	display: grid;
-	gap: 0 0.75em;
-	/* rem, so the smaller Intermission text keeps the same column */
+	/* rem, so that Intermission's other size doesn't move the columns */
+	gap: 0 0.75rem;
 	grid-template-columns: 6.5rem 1fr;
-	padding: 0.55em 0.75em;
+	padding: 0.55em 0.75rem;
 	position: relative;
 
 	&.played {
-		opacity: 0.5;
+		opacity: 0.7;
 	}
 
 	&.now {
@@ -564,7 +451,7 @@ useEventListener(window, 'keydown', (event: KeyboardEvent) => {
 .time {
 	border-right: 1px solid var(--g-line);
 	color: var(--g-muted);
-	padding-right: 0.75em;
+	padding-right: 0.75rem;
 	white-space: nowrap;
 }
 
@@ -621,16 +508,7 @@ useEventListener(window, 'keydown', (event: KeyboardEvent) => {
 	color: var(--g-warn, var(--g-accent));
 }
 
-/* ------------------------------------------------------------------ opening, and the channel change */
-
-/* drawn inverted over whatever is behind, like the old XOR outlines */
-.zoom-box {
-	border: 2px solid #fff;
-	box-sizing: border-box;
-	mix-blend-mode: difference;
-	pointer-events: none;
-	position: absolute;
-}
+/* ------------------------------------------------------------------ the channel change */
 
 .row.switching {
 	animation: channel-change 0.7s steps(1, end);
@@ -815,61 +693,27 @@ useEventListener(window, 'keydown', (event: KeyboardEvent) => {
 	--c-line: #4e3395;
 }
 
-/* ------------------------------------------------------------------ classic Mac OS themes */
-
-/* fonts: bold pixel type like the classic Mac's system font, unless the theme picks its own */
-.tv-guide[data-family='kaleidoscope'] {
-	/* how much of the title bar's left cap is edge, before its close box, in theme pixels */
-	--k-tle: 9;
-	--g-font: 'RuneScape Bold';
-	--g-font-note: 'RuneScape';
-}
-
-.tv-guide[data-theme='q-s-nite'] {
-	--g-font: 'VCR OSD';
-	--g-font-note: 'RuneScape Bold';
-}
-
-.tv-guide[data-theme='rifttech-2-0'] {
-	--k-tle: 10;
-	/* the right-hand gem in the title bar's right end, in theme pixels */
-	--k-close-x: 22;
-	--k-close-y: 8;
-	--k-close-w: 14;
-	--k-close-h: 15;
-	--g-font: 'Trek Text Beijing';
-	--g-font-title: 'Trek Titles Final Frontier';
-	--g-font-note: 'Trek Titles Final Frontier';
-	--g-note-size: 1em;
-}
-
-.tv-guide[data-theme='royalty'] {
-	--k-tle: 7;
-	/* the right-hand box in the title bar's right end, in theme pixels */
-	--k-close-x: 20;
-	--k-close-y: 1;
-	--k-close-w: 5;
-	--k-close-h: 14;
-	--g-font-title: 'Trek Titles Movie 1';
-	--g-font-note: 'Trek Titles Movie 1';
-	--g-note-size: 1em;
-}
+/* ------------------------------------------------------------------ Kaleidoscope: classic Mac OS */
 
 /*
- * Drawn the way the Stream Manager panel draws them (its panel/theme/theme.css): the window frame
- * is a border-image, tiled, with the title bar laid over the top border. Sizes come from the
- * theme in theme pixels (--k-*) and are scaled by --kpx.
+ * The window frame is a border-image and the title bar lies over its top border. Sizes come from the theme
+ * in its own pixels (--k-*) and are scaled by --kpx.
  */
 .tv-guide[data-family='kaleidoscope'] {
+	/* bold pixel type like the classic Mac's system font, unless the theme picks its own */
+	--g-font: 'RuneScape Bold';
+	--g-font-note: 'RuneScape';
+	--g-size: 18px;
+	--g-note-size: 1em;
+
+	--g-title: var(--k-tt);
 	--g-bg: var(--c-bg);
 	--g-cell: transparent;
-	--g-header: transparent;
 	--g-line: var(--c-line);
 	--g-text: var(--c-text);
 	--g-muted: var(--c-muted);
 	--g-accent: var(--c-acc2);
 	--g-now-bg: color-mix(in srgb, var(--c-acc2) 14%, transparent);
-	--g-clock: var(--c-label);
 	--g-link: var(--c-acc3);
 	--g-warn: var(--c-amber);
 
@@ -879,22 +723,16 @@ useEventListener(window, 'keydown', (event: KeyboardEvent) => {
 		--kbl: calc(var(--k-bl) * var(--kpx));
 		--kbr: calc(var(--k-br) * var(--kpx));
 		--kbb: calc(var(--k-bb) * var(--kpx));
-		--kil: calc(var(--k-il) * var(--kpx));
-		--kir: calc(var(--k-ir) * var(--kpx));
-		--kfh: calc(var(--k-fh, 0) * var(--kpx));
-		--kft: calc(var(--k-ft, 0) * var(--kpx));
-		--ktox: calc(var(--k-tox, 0) * var(--kpx));
-		--ktoxr: calc(var(--k-toxr, 0) * var(--kpx));
+		--kfh: calc(var(--k-fh) * var(--kpx));
+		--kft: calc(var(--k-ft) * var(--kpx));
 		--ktlw: calc(var(--k-tlw) * var(--kpx));
 		--ktrw: calc(var(--k-trw) * var(--kpx));
-		--ktmw: calc(var(--k-tmw) * var(--kpx));
-		--ktpr: min(calc(var(--k-tpr) * var(--kpx)), calc((100% - 5em) * (1 - var(--k-tpf))));
-		--kms: calc(var(--k-ms, 1) * var(--kpx));
+		--kms: calc(var(--k-ms) * var(--kpx));
 
 		background: var(--c-bg) padding-box;
 		border-color: transparent;
-		border-image: var(--k-frame) var(--k-fs) / calc(var(--kth) + var(--kfh)) var(--kir)
-			calc(var(--kbb) + var(--kft)) var(--kil) / 0 round;
+		border-image: var(--k-frame) var(--k-fs) / calc(var(--kth) + var(--kfh)) calc(var(--k-ir) * var(--kpx))
+			calc(var(--kbb) + var(--kft)) calc(var(--k-il) * var(--kpx)) / 0 round;
 		border-style: solid;
 		border-width: var(--kth) var(--kbr) var(--kbb) var(--kbl);
 		box-shadow: none;
@@ -902,141 +740,80 @@ useEventListener(window, 'keydown', (event: KeyboardEvent) => {
 		image-rendering: pixelated;
 		min-height: calc(var(--kth) + var(--kfh) + var(--kft) + var(--kbb) + 8px);
 		text-shadow: var(--kfo) var(--kfo) 0 #000;
-
-		/*
-		 * the title bar art: the repeating middle and the right cap. Only the outer edge of the left
-		 * cap is drawn (::after), not its close box: osmo stands in that corner instead.
-		 */
-		&::before {
-			background:
-				var(--k-tr) 100% 0 / var(--ktrw) 100% no-repeat,
-				var(--k-tm) 0 0 / var(--ktmw) 100% repeat-x;
-			background-clip: border-box, content-box;
-			background-origin: border-box, content-box;
-			box-sizing: border-box;
-			content: '';
-			height: var(--kth);
-			image-rendering: pixelated;
-			left: calc(-1 * (var(--kbl) + var(--ktox)));
-			/* the middle runs from the left edge piece to the right cap, never past either */
-			padding: 0 min(var(--ktpr, var(--ktrw)), var(--ktrw)) 0 calc(var(--k-tle, 3) * var(--kpx));
-			pointer-events: none;
-			position: absolute;
-			right: calc(-1 * (var(--kbr) + var(--ktoxr)));
-			top: calc(-1 * var(--kth));
-			z-index: 1;
-		}
 	}
 
-	/*
-	 * Everything sits in the title bar, as on a real Mac window: osmo in the left corner, the name
-	 * in the middle, the clock and close on the right.
-	 */
+	/* its two ends, and a middle that repeats between them */
 	& .header {
-		--k-tfs: min(16px, calc(var(--kth) * 0.7));
-
-		background: none;
+		background:
+			var(--k-tl) 0 0 / var(--ktlw) 100% no-repeat,
+			var(--k-tr) 100% 0 / var(--ktrw) 100% no-repeat,
+			var(--k-tm) 0 0 / calc(var(--k-tmw) * var(--kpx)) 100% repeat-x;
+		background-clip: border-box, border-box, content-box;
+		background-origin: border-box, border-box, content-box;
 		border: 0;
-		gap: 0.6em;
+		box-sizing: border-box;
+		color: var(--g-title);
+		display: grid;
+		font-size: min(var(--g-size), calc(var(--kth) * 0.7));
+		/* the name is in the middle of the window, or as close to it as Osmo and the clock leave room for */
+		grid-template-columns: minmax(max(0px, calc(var(--g-size) * 2.75 - var(--ktlw))), 1fr) auto 1fr auto;
 		height: var(--kth);
-		left: calc(-1 * (var(--kbl) + var(--ktox)));
-		padding: 0 calc(var(--ktrw) + 0.4em) 0 3em;
+		left: calc(-1 * (var(--kbl) + var(--k-tox) * var(--kpx)));
+		padding: 0 var(--ktrw) 0 var(--ktlw);
 		position: absolute;
-		right: calc(-1 * (var(--kbr) + var(--ktoxr)));
+		right: calc(-1 * (var(--kbr) + var(--k-toxr) * var(--kpx)));
+		text-shadow:
+			calc(-1 * var(--kfo)) 0 0 var(--k-tto),
+			var(--kfo) 0 0 var(--k-tto),
+			0 calc(-1 * var(--kfo)) 0 var(--k-tto),
+			0 var(--kfo) 0 var(--k-tto),
+			var(--kfo) var(--kfo) 0 var(--k-tto);
 		top: calc(-1 * var(--kth));
-		z-index: 2;
 	}
 
 	& .brand {
-		align-self: stretch;
-		flex: 1;
-		justify-content: center;
+		grid-column: 2;
+		letter-spacing: 0.06em;
 	}
 
-	& .brand-name {
-		flex: 0 1 auto;
-	}
-
-	/* the same spot in the window's top-left corner on every theme, head sticking out above the bar */
+	/* where every other theme has him, over the close box; the right side has ours */
 	& .theme-button {
-		left: 0.75em;
+		left: calc(14px + var(--k-tox) * var(--kpx));
 		margin: 0;
 		position: absolute;
-		top: -0.625em;
+		top: min(calc(var(--kth) / 2), 21px);
+		translate: 0 -50%;
 	}
 
-	& .brand-name,
-	& .clock,
-	& .close {
-		color: var(--k-tt, var(--c-text));
-		font-size: var(--k-tfs);
-		line-height: var(--kth);
-		text-shadow:
-			calc(-1 * var(--kfo)) 0 0 var(--k-tto, #000),
-			var(--kfo) 0 0 var(--k-tto, #000),
-			0 calc(-1 * var(--kfo)) 0 var(--k-tto, #000),
-			0 var(--kfo) 0 var(--k-tto, #000),
-			var(--kfo) var(--kfo) 0 var(--k-tto, #000);
+	& .logo {
+		height: min(28px, calc(var(--kth) - 2 * var(--kpx)));
+		image-rendering: auto;
+		width: auto;
 	}
 
-	& .brand-name {
-		letter-spacing: 0.06em;
-		overflow: hidden;
-		text-overflow: ellipsis;
-		white-space: nowrap;
+	& .clock {
+		color: inherit;
+		justify-self: end;
 	}
 
 	& .close {
 		border: 0;
-		padding: 0 0.2em;
+		padding: 0.15em 0.3em;
+		text-shadow: inherit;
 
 		&:hover,
 		&:focus-visible {
-			background: color-mix(in srgb, var(--c-text) 18%, transparent);
-			outline: var(--kfo) dotted var(--c-label);
+			background: color-mix(in srgb, var(--g-title) 30%, transparent);
 		}
 	}
 
-	/* themes that draw buttons at the right end of the title bar: the last one closes the guide */
-	&:is([data-theme='royalty'], [data-theme='rifttech-2-0']) .close {
-		color: transparent;
-		height: calc(var(--k-close-h) * var(--kpx));
-		left: calc(100% - var(--ktrw) + var(--k-close-x) * var(--kpx));
-		padding: 0;
-		position: absolute;
-		text-shadow: none;
-		top: calc(var(--k-close-y) * var(--kpx));
-		width: calc(var(--k-close-w) * var(--kpx));
-
-		/* the drawn button can be tiny: a bigger area to tap */
-		&::after {
-			content: '';
-			inset: -6px -8px;
-			position: absolute;
-		}
-	}
-
-	/* the outer edge of the title bar's left cap, up to the close box (--k-tle theme pixels) */
-	& .panel::after {
-		background: var(--k-tl) 0 0 / var(--ktlw) 100% no-repeat;
-		content: '';
-		height: var(--kth);
-		image-rendering: pixelated;
-		left: calc(-1 * (var(--kbl) + var(--ktox)));
-		pointer-events: none;
-		position: absolute;
-		top: calc(-1 * var(--kth));
-		width: calc(var(--k-tle, 3) * var(--kpx));
-		z-index: 1;
-	}
-
-	/* the theme's own progress bar: a frame, a track tile and a fill tile */
+	/* a frame, a groove that repeats and a fill that repeats */
 	& .bar {
-		background: var(--k-track) 0 0 / auto 100% repeat-x;
+		background: var(--k-groove) 0 0 / auto 100% repeat-x;
 		border: var(--kms) solid transparent;
-		border-image: var(--k-mframe) var(--k-ms, 1) / var(--kms) / 0 stretch;
+		border-image: var(--k-mframe) var(--k-ms) / var(--kms) / 0 stretch;
 		box-sizing: content-box;
-		height: calc(var(--k-fillh, 8) * var(--kpx));
+		height: calc(var(--k-fillh) * var(--kpx));
 		image-rendering: pixelated;
 	}
 
@@ -1044,6 +821,32 @@ useEventListener(window, 'keydown', (event: KeyboardEvent) => {
 		background: var(--k-fill) 0 0 / auto 100% repeat-x;
 		image-rendering: pixelated;
 	}
+}
+
+/* its own yellow is hard to read on the orange */
+.tv-guide[data-theme='orue'] {
+	--g-title: #fff;
+}
+
+.tv-guide[data-theme='q-s-nite'] {
+	--g-font: 'VCR OSD';
+	--g-font-note: 'RuneScape Bold';
+	--g-size: 16px;
+	--g-note-size: 1.125em;
+}
+
+.tv-guide[data-theme='rifttech-2-0'] {
+	--g-font: 'Trek Text Beijing';
+	--g-font-title: 'Trek Titles Final Frontier';
+	--g-font-note: 'Trek Titles Final Frontier';
+	--g-size: 16px;
+	--g-note-size: 0.875em;
+}
+
+.tv-guide[data-theme='royalty'] {
+	--g-font-title: 'Trek Titles Movie 1';
+	--g-font-note: 'Trek Titles Movie 1';
+	--g-note-size: 0.75em;
 }
 
 /* ------------------------------------------------------------------ small players */
@@ -1068,20 +871,28 @@ useEventListener(window, 'keydown', (event: KeyboardEvent) => {
 		--cut: 0px;
 	}
 
-	/* Mac themes keep their frame, at about one CSS pixel per theme pixel */
+	/* these keep their frame */
 	.tv-guide[data-family='kaleidoscope'] .panel {
-		--kpx: var(--kpx-small);
-		--osmo-out: 0.625em;
-
+		--kpx: var(--kpx-medium);
 		border-style: solid;
 		border-width: var(--kth) var(--kbr) var(--kbb) var(--kbl);
-		height: calc(100% - var(--osmo-out));
-		margin-top: var(--osmo-out);
+		filter: none;
+	}
+}
+
+/* the Mac themes' title bars have less room */
+@container (max-width: 440px) {
+	.tv-guide[data-family='kaleidoscope'] .zone {
+		display: none;
 	}
 }
 
 /* a short player, such as a phone in portrait with chat below */
 @container (max-height: 300px) {
+	.tv-guide[data-family='kaleidoscope'] .panel {
+		--kpx: var(--kpx-small);
+	}
+
 	.header,
 	.footer {
 		padding-bottom: 0.25em;
@@ -1097,7 +908,7 @@ useEventListener(window, 'keydown', (event: KeyboardEvent) => {
 /* a very narrow player, such as a phone in landscape next to chat */
 @container (max-width: 360px) {
 	.panel {
-		font-size: 14px;
+		font-size: calc(var(--g-size) * 0.875);
 	}
 
 	.header {
@@ -1108,12 +919,16 @@ useEventListener(window, 'keydown', (event: KeyboardEvent) => {
 		letter-spacing: 0.02em;
 	}
 
+	.tv-guide[data-family='kaleidoscope'] .header {
+		font-size: min(14px, calc(var(--kth) * 0.7));
+	}
+
 	/* "~12:30 PM" at 14px still fits */
 	.row {
-		gap: 0 0.5em;
+		gap: 0 0.45rem;
 		grid-template-columns: 5.5rem 1fr;
-		padding-left: 0.5em;
-		padding-right: 0.5em;
+		padding-left: 0.45rem;
+		padding-right: 0.45rem;
 	}
 }
 

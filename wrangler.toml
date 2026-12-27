@@ -60,7 +60,7 @@ Schedule = { type = 'durable-object', storage = 'sqlite' }
 logs = { enabled = true }
 
 [placement]
-hostname = 's3.eu-central-003.backblazeb2.com'
+hostname = 's3.us-west-004.backblazeb2.com'
 
 [[r2_buckets]]
 binding = 'R2'

@@ -34,6 +34,12 @@ const router = createRouter({
 			meta: { menu: 'content' }
 		},
 		{
+			name: 'DMCA',
+			path: '/dmca',
+			component: async () => import('@/views/Menu.vue'),
+			meta: { menu: 'home' }
+		},
+		{
 			name: 'Emote Wall Settings',
 			path: '/emotewall',
 			component: async () => import('@/views/EmoteWallSettings.vue'),

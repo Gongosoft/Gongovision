@@ -5,7 +5,12 @@ import UIButton from '@/components/ui/UIButton.vue';
 import { onBeforeUnmount, onMounted, useTemplateRef, watch } from 'vue';
 
 /** A modal window. Escape, the close button and a click beside it all close it. */
-const { wide = false } = defineProps<{ title: string; wide?: boolean }>();
+const { wide = false, full = false } = defineProps<{
+	title: string;
+	wide?: boolean;
+	/** fills the screen */
+	full?: boolean;
+}>();
 
 const open = defineModel<boolean>('open', { default: false });
 const dialog = useTemplateRef<HTMLDialogElement>('dialog');
@@ -29,7 +34,7 @@ onBeforeUnmount(() => dialog.value?.close());
 	<dialog
 		ref="dialog"
 		class="ui-dialog"
-		:class="{ wide }"
+		:class="{ wide, full }"
 		:aria-label="title"
 		@click.self="open = false"
 		@close="open = false">
@@ -57,6 +62,15 @@ onBeforeUnmount(() => dialog.value?.close());
 
 	&.wide {
 		width: 76rem;
+	}
+
+	&.full {
+		height: 100dvh;
+		width: 100vw;
+
+		& .window {
+			height: 100%;
+		}
 	}
 
 	&::backdrop {

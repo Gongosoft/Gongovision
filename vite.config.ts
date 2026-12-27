@@ -98,6 +98,7 @@ export default defineConfig({
 				'/community',
 				'/congobongo',
 				'/content',
+				'/dmca',
 				'/emotewall',
 				'/fingal',
 				'/games',

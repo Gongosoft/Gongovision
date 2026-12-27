@@ -2,16 +2,6 @@
 
 Check [status.gongo.tv](https://status.gongo.tv) first, then try a private window. If it works there, one of your extensions is the problem.
 
-## Stream
-
-### Audio desync / buffering
-
-Turn off **Low Latency** in the player's settings. Or try a lower **Quality**.
-
-### It says OFFLINE but the stream is on
-
-Refresh.
-
 ## Chat
 
 ### Can't login / have to login constantly
@@ -23,6 +13,16 @@ Your browser is blocking Twitch's cookies on gongo.tv. Either use [chat in its o
 ### Chat disappeared
 
 You dragged the divider to the edge. Click the edge of the video to bring it back, or refresh.
+
+## Stream
+
+### Audio desync / buffering
+
+Turn off **Low Latency** in the player's settings. Or try a lower **Quality**.
+
+### It says OFFLINE but the stream is on
+
+Refresh.
 
 ## Notifications
 
@@ -38,7 +38,7 @@ Private windows often can't do notifications. On iOS, [install the website](apps
 
 #### Fails in Brave
 
-Turn on **Use Google services for push messaging** in `brave://settings/privacy` and restart Brave.
+Turn on **Use Google services for push messaging** in `brave://settings/privacy`.
 
 ### Emails
 

@@ -87,15 +87,6 @@ def shorten(text):
     )
 
 
-def summarize_reply(reply):
-    """Many replies repeat an emote or phrase to fill the message, which is shown once."""
-    words = reply.split()
-    for length in range(1, len(words) // 2 + 1):
-        if all(word == words[i % length] for i, word in enumerate(words)):
-            return shorten(' '.join(words[:length]))
-    return shorten(' '.join(word for word, _ in groupby(words)))
-
-
 def first_sentence(text):
     return shorten(re.split(r'(?<=[.!?])\s', ' '.join(text.split()), maxsplit=1)[0])
 
@@ -166,11 +157,11 @@ class BotCommands(SphinxDirective):
 
 class NightbotCommands(BotCommands):
     def build(self, excluded):
-        commands = [c for c in nightbot_commands() if c['name'] not in excluded]
         emotes = find_emotes()
         rows = [
-            (c['name'], emotify(summarize_reply(c['message']), emotes, self.env.srcdir))
-            for c in commands
+            (c['name'], emotify(c['message'], emotes, self.env.srcdir))
+            for c in nightbot_commands()
+            if c['name'] not in excluded
         ]
         return [table(('Command', 'Reply'), rows)]
 

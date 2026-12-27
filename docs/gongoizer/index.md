@@ -4,7 +4,7 @@ A real-time recreation of the Panasonic WJ-AVE5's internal video feedback in Web
 
 Try it at [gongo.tv/gongoizer](https://gongo.tv/gongoizer). The moving backgrounds around the site use it too.
 
-![Flow modes](/_static/images/gongoizer/flow-modes.avif)
+![Presets](/_static/images/gongoizer/presets.avif)
 
 Start from a [preset](presets.md) or press **randomize**, then adjust the [parameters](parameters/index.md) in [the panel](panel.md). There's also [an npm package](library.md) for using it on your own site.
 

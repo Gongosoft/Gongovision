@@ -28,7 +28,9 @@
 		"optimize:docs": "uv run --script docs/_scripts/optimize_images.py",
 		"prepare": "vp config && wrangler types src/types/wrangler.d.ts",
 		"preview": "vp preview",
+		"search-programs": "vpx src/scripts/programSearch.ts",
 		"sync": "vpx src/scripts/syncEmotes.ts",
+		"sync:jellyfin": "vpx src/scripts/syncJellyfin.ts",
 		"test": "vp test",
 		"typecheck": "vue-tsc --build",
 		"typegen": "wrangler types src/types/wrangler.d.ts"
@@ -91,6 +93,7 @@
 		"discord-api-types": "^0.38.57",
 		"eslint-plugin-perfectionist": "^5.14.0",
 		"lightningcss": "^1.33.0",
+		"sharp": "^0.35.6",
 		"typescript": "~6.0.0",
 		"unplugin-fonts": "^2.1.0",
 		"vite": "catalog:",

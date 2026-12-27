@@ -1,11 +1,22 @@
 <script setup lang="ts">
 import MenuTile from '@/components/MenuTile.vue';
 import backSVG from '@/assets/images/arrow-left.svg?raw';
-import { computed } from 'vue';
 import { get } from '@vueuse/core';
+import { computed, onMounted } from 'vue';
 import { useMenu } from '@/composables/useMenu.ts';
+import { prefetchVODs } from '@/composables/useVODs.ts';
 
 const { items, canGoBack, back } = useMenu();
+
+// Warming the shared VOD request makes the /vods navigation instant instead of a spinner.
+// Idle so it never competes with the menu's own assets.
+onMounted(() => {
+	if ('requestIdleCallback' in window) {
+		requestIdleCallback(() => prefetchVODs());
+		return;
+	}
+	prefetchVODs();
+});
 
 const columns = computed(() => ([2, 4].includes(get(items).length) ? 2 : 3));
 const shortRow = computed(() => get(items).length % get(columns));

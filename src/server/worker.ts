@@ -2,10 +2,13 @@ import { env } from 'cloudflare:workers';
 import { writeM3U } from '@iptv/playlist';
 import { getXMLTV } from '@/server/xmltv.ts';
 import { clientKey } from '@/lib/clientKey.ts';
+import { handleB2Request } from '@/server/b2.ts';
 import { handleStreamRssRequest } from '@/server/rss.ts';
 import { getOwncastStreamInfo } from '@/server/owncast.ts';
 import { handleFreshRssRequest } from '@/server/freshrss.ts';
-import { handleB2Request, listObjects } from '@/server/b2.ts';
+import { handleClipsList, handleClipsSync, syncClips } from '@/server/clips.ts';
+import { handleVodChapters, handleVodsList, handleVodSync, syncVods } from '@/server/vods.ts';
+import { handleProgramEpisodes, handleProgramList, handleProgramSearch } from '@/server/programs.ts';
 import type { StreamInfoResponse } from '@/types/stream.d.ts';
 import type { SubscriptionResult } from '@/types/notification.d.ts';
 
@@ -30,8 +33,11 @@ export default {
 		}
 
 		if (pathname === '/clips/list') {
-			const objects = await listObjects('clips/');
-			return Response.json(objects ?? [], { status: objects ? 200 : 502 });
+			return handleClipsList();
+		}
+
+		if (pathname === '/clips/sync') {
+			return handleClipsSync(request);
 		}
 
 		if (pathname === '/emotes/list') {
@@ -136,13 +142,27 @@ export default {
 		}
 
 		if (pathname === '/vods/list') {
-			const objects = await listObjects('twitch_vods/');
-			if (!objects) {
-				return new Response(null, { status: 502 });
-			}
-			return Response.json(
-				objects.filter((object) => !object.name.includes('/') && !object.name.endsWith('.thumb'))
-			);
+			return handleVodsList();
+		}
+
+		if (pathname === '/vods/sync') {
+			return handleVodSync(request);
+		}
+
+		if (pathname.startsWith('/vods/chapters/')) {
+			return handleVodChapters(request);
+		}
+
+		if (pathname === '/programs/list') {
+			return handleProgramList();
+		}
+
+		if (pathname.startsWith('/programs/episodes/')) {
+			return handleProgramEpisodes(request);
+		}
+
+		if (pathname === '/programs/search') {
+			return handleProgramSearch(request);
 		}
 
 		if (pathname === '/.well-known/did.json' || pathname.startsWith('/xrpc/')) {
@@ -166,5 +186,11 @@ export default {
 
 		// every other path is a client-side route
 		return env.ASSETS.fetch(new Request(new URL('/', request.url), request));
+	},
+	async scheduled(controller, workerEnv, ctx): Promise<void> {
+		if (controller.cron === '0 0 * * *') {
+			// Bucket-derived fields only; programs come from Jellyfin (src/scripts/syncJellyfin.ts).
+			ctx.waitUntil(Promise.all([syncVods(workerEnv.DB), syncClips(workerEnv.DB)]));
+		}
 	}
 } satisfies ExportedHandler<Env>;

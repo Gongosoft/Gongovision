@@ -12,10 +12,14 @@ not_found_handling = 'none'
 run_worker_first = [
 	'/b2/*',
 	'/clips/list',
+	'/clips/sync',
 	'/emotes/list',
 	'/emotewall/*',
 	'/notification/*',
 	'/osmo',
+	'/programs/episodes/*',
+	'/programs/list',
+	'/programs/search',
 	'/r2/*',
 	'/rss/*',
 	'/stream/info',
@@ -26,11 +30,18 @@ run_worker_first = [
 	'/stream/schedule/push',
 	'/stream/status',
 	'/stream/xmltv',
+	'/vods/chapters/*',
 	'/vods/list',
+	'/vods/sync',
 	'/.well-known/did.json',
 	'/xrpc/app.bsky.feed.describeFeedGenerator',
 	'/xrpc/app.bsky.feed.getFeedSkeleton',
 ]
+
+[[ai_search]]
+binding = 'PROGRAM_SEARCH'
+instance_name = 'gongo-programs'
+remote = true
 
 [browser]
 binding = 'BROWSER'
@@ -62,6 +73,12 @@ logs = { enabled = true }
 [placement]
 hostname = 's3.us-west-004.backblazeb2.com'
 
+[[ratelimits]]
+# Per-IP cap on uncached /programs/search requests, which are billed AI Search queries.
+name = 'SEARCH_RATE_LIMIT'
+namespace_id = '1001'
+simple = { limit = 30, period = 60 }
+
 [[r2_buckets]]
 binding = 'R2'
 bucket_name = 'gongo'
@@ -81,6 +98,10 @@ pattern = 'preview.gongo.tv'
 custom_domain = true
 previews_enabled = true
 enabled = false
+
+[triggers]
+# Daily B2 -> D1 sync of the vods and clips tables (src/server/vods.ts, src/server/clips.ts).
+crons = ['0 0 * * *']
 
 [secrets]
 required = [
@@ -133,6 +154,10 @@ TWITCH_CLIENT_ID = '1ao3j6d7bndjeovhkrfgb6tdkcwg62'
 VAPID_PUBLIC_KEY = 'BIs_XyzFXw8YdSbwrUY2AyxboSm7dUsWf3__WIFNR0OYX_SBsHmQQr75ujLdm2577i_2YcIovKOlsPXq-kT_WL0'
 VAPID_SUBJECT = 'https://gongo.tv/stream'
 
+[[previews.ai_search]]
+binding = 'PROGRAM_SEARCH'
+instance_name = 'gongo-programs'
+
 [previews.browser]
 binding = 'BROWSER'
 
@@ -147,6 +172,11 @@ bindings = [
 	{ name = 'EMOTEWALL', class_name = 'EmoteWall' },
 	{ name = 'SCHEDULE', class_name = 'Schedule' },
 ]
+
+[[previews.ratelimits]]
+name = 'SEARCH_RATE_LIMIT'
+namespace_id = '1001'
+simple = { limit = 30, period = 60 }
 
 [[previews.r2_buckets]]
 binding = 'R2'

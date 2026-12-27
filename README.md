@@ -5,7 +5,7 @@
 
 - [AzuraCast Radio](https://gongo.tv/radio)
 - [Bluesky feed](https://github.com/Gongosoft/Gongsky)
-- [Clips](https://gongo.tv/clips) and [VODs](https://gongo.tv/vods) (with chat replay) via [B2](https://backblaze.com/cloud-storage)
+- [Clips](https://gongo.tv/clips) and [VODs](https://gongo.tv/vods) (with chat replay, chapters and a searchable show library via [AI Search](https://developers.cloudflare.com/ai-search/)) via [B2](https://backblaze.com/cloud-storage)
 - [Congo Bongo](https://gongo.tv/congobongo)
 - [Custom stream player](https://gongo.tv/stream) using video.js v10 & hls.js
 - daxMug

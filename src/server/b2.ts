@@ -5,6 +5,20 @@ import type { B2ListResponse, B2Object } from '@/types/b2.d.ts';
 
 const FORWARD_HEADERS = ['range', 'if-range', 'if-match', 'if-none-match', 'if-modified-since', 'if-unmodified-since'];
 
+/**
+ * `/b2/` URL for a full bucket key.
+ *
+ * Only the filename is encoded: `handleB2Request` reassembles a pathname, so an encoded `%2F` in
+ * the prefix would reach the bucket as a literal `%2F` and 404.
+ */
+export function b2ObjectURL(key: string): string {
+	const index = key.indexOf('/');
+	if (index === -1) {
+		return `/b2/${encodeURIComponent(key)}`;
+	}
+	return `/b2/${key.slice(0, index + 1)}${encodeURIComponent(key.slice(index + 1))}`;
+}
+
 let b2Client: AwsClient | null = null;
 
 function b2(): AwsClient {
@@ -58,6 +72,19 @@ export async function handleB2Request(request: Request): Promise<Response> {
 	return new Response(res.body, { status: res.status, statusText: res.statusText, headers });
 }
 
+/** Part of a file, or null when it can't be read. `end` is included. */
+export async function readB2Range(key: string, start: number, end: number): Promise<ArrayBuffer | null> {
+	const url = `https://${env.B2_BUCKET_NAME}.${env.B2_ENDPOINT}${b2ObjectURL(key).slice('/b2'.length)}`;
+	const signed = await b2().sign(url, { headers: { Range: `bytes=${start}-${end}` } });
+	const response = await fetch(signed);
+	if (response.status !== 206) {
+		// not a range means all of it, which can be gigabytes
+		await response.body?.cancel();
+		return null;
+	}
+	return response.arrayBuffer();
+}
+
 export async function listObjects(
 	prefix: string,
 	continuationToken?: string,
@@ -91,6 +118,8 @@ export async function listObjects(
 		const key = item.Key.replace(new RegExp(`^${prefix}`), '');
 		objects.push({
 			name: key.replace(/\.[^.]+$/, ''),
+			// full key including the prefix: what D1 stores as b2_key and what /b2/ expects
+			key: `${prefix}${key}`,
 			url: `/b2/${prefix}${encodeURIComponent(key)}`,
 			size: item.Size || 0
 		});

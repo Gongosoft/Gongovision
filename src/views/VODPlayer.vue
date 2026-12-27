@@ -34,6 +34,9 @@ const chatURL = computed(() => {
 	return current ? `/b2/twitch_vods/chat/${encodeURIComponent(`${current.name}.chat.json`)}` : null;
 });
 
+// Served from D1 as WebVTT; Video.js's media-time-slider-chapters renders one tick per cue.
+const chaptersURL = computed(() => `/vods/chapters/${encodeURIComponent(get(basename))}`);
+
 const { available: hasChat, visible: chatLines } = useChatReplay(chatURL, currentTime);
 
 whenever(
@@ -61,10 +64,20 @@ watchThrottled(
 );
 
 watchEffect(() => {
-	error.value = !get(loading) && !get(vod) ? `VOD not found: ${get(basename)}` : null;
+	const current = get(vod);
+	if (get(loading)) {
+		error.value = null;
+	} else if (!current) {
+		error.value = `VOD not found: ${get(basename)}`;
+	} else if (!current.available) {
+		// Known, so it can be linked to, but the file is not in the bucket yet.
+		error.value = `${current.name} hasn't been uploaded to the archive yet.`;
+	} else {
+		error.value = null;
+	}
 });
 
-const title = computed(() => get(basename).replace(/^\[[^\]]*\]\s*/, ''));
+const title = computed(() => get(vod)?.title ?? get(basename).replace(/^\[[^\]]*\]\s*/, ''));
 
 const metadata = computed<MediaMetadataInit | null>(() => {
 	const current = get(vod);
@@ -72,7 +85,7 @@ const metadata = computed<MediaMetadataInit | null>(() => {
 		return null;
 	}
 	return {
-		title: get(basename),
+		title: get(title),
 		artist: 'GreatSphynx',
 		album: 'gongo VODs',
 		artwork: current.thumbnail ? [{ src: current.thumbnail }] : [{ src: fallbackThumb }]
@@ -86,13 +99,15 @@ useMediaSession(metadata);
 <template>
 	<div class="scene scene-dark">
 		<div v-if="loading" class="status">loading VOD...</div>
-		<UIStatus v-else-if="error || !vod" error :message="error || 'VOD not found'">
+		<UIStatus v-else-if="error || !vod?.url" error :message="error || 'VOD not found'">
 			<UIButton to="/vods">back to VODs</UIButton>
 		</UIStatus>
 		<SplitPane v-else id="vod" :collapsed="!hasChat">
 			<video-player>
 				<video-skin>
-					<video ref="video" :src="vod.url" :poster="vod.thumbnail || undefined" autoplay playsinline />
+					<video ref="video" :src="vod.url" :poster="vod.thumbnail || undefined" autoplay playsinline>
+						<track v-if="vod.programs.length > 0" kind="chapters" :src="chaptersURL" default />
+					</video>
 				</video-skin>
 			</video-player>
 			<SplitPaneEdges />

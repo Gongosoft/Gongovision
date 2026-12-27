@@ -1,11 +1,13 @@
 import { computed } from 'vue';
-import { get, useFetch } from '@vueuse/core';
+import { get } from '@vueuse/core';
+import { matchThumbnails } from '@/lib/vods/thumbnails.ts';
+import { sharedResource } from '@/composables/sharedResource.ts';
 import type { Ref } from 'vue';
-import type { VOD } from '@/types/b2.d.ts';
+import type { VOD } from '@/types/vod.d.ts';
 
-const thumbnails = Object.fromEntries(
+const thumbnails: Record<string, string> = Object.fromEntries(
 	Object.entries(
-		import.meta.glob<string>('../assets/images/thumbnails/*.avif', {
+		import.meta.glob<string>('@/assets/images/thumbnails/*.avif', {
 			eager: true,
 			import: 'default',
 			query: '?no-inline'
@@ -19,12 +21,15 @@ const thumbnails = Object.fromEntries(
 	])
 );
 
-function resolveThumbnail(title: string): string | null {
-	return thumbnails[title] ?? null;
-}
+const list = sharedResource<VOD[]>('/vods/list');
+
+/** Warm the list from another route, so navigating to /vods is instant. */
+export const prefetchVODs = list.prefetch;
 
 interface UseVODsReturn {
+	/** every listed VOD, newest first, including scanned ones that are not uploaded yet */
 	vods: Ref<VOD[]>;
+	/** bytes of the playable VODs */
 	totalSize: Ref<number>;
 	loading: Ref<boolean>;
 	errorMessage: Ref<string | null>;
@@ -32,16 +37,30 @@ interface UseVODsReturn {
 }
 
 export function useVODs(): UseVODsReturn {
-	const { data, error, isFetching, execute } = useFetch('/vods/list').get().json<VOD[]>();
+	const { data, error, isFetching, execute } = list.use();
 
 	return {
-		vods: computed(() =>
-			(get(data) ?? [])
-				.toSorted((a, b) => b.name.localeCompare(a.name))
-				.map((vod) => Object.assign(vod, { thumbnail: resolveThumbnail(vod.name) }))
-		),
-		totalSize: computed(() => (get(data) ?? []).reduce((sum, vod) => sum + vod.size, 0)),
-		loading: isFetching,
+		vods: computed(() => {
+			const rows = get(data) ?? [];
+			const matched = matchThumbnails(
+				rows.map((vod) => vod.name),
+				Object.keys(thumbnails)
+			);
+			return rows.map((vod) =>
+				Object.assign(vod, { thumbnail: thumbnails[matched.get(vod.name) ?? ''] ?? null })
+			);
+		}),
+		totalSize: computed(() => {
+			let total = 0;
+			for (const vod of get(data) ?? []) {
+				if (vod.available) {
+					total += vod.size;
+				}
+			}
+			return total;
+		}),
+		// `isFetching` stays true through a manual refresh, which should not blank the grid.
+		loading: computed(() => get(isFetching) && !get(data)),
 		errorMessage: computed(() => (get(error) ? String(get(error)) : null)),
 		refresh: execute
 	};

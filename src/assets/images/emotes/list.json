@@ -2759,6 +2759,18 @@
 			"id": "01G4M0VYXG000AVBXMNA7DBPY7",
 			"url": "https://cdn.7tv.app/emote/01G4M0VYXG000AVBXMNA7DBPY7/4x.avif",
 			"ext": ".avif"
+		},
+		{
+			"name": "bubbleL",
+			"id": "01FTM0Q7S80000GK7T5R2X4H92",
+			"url": "https://cdn.7tv.app/emote/01FTM0Q7S80000GK7T5R2X4H92/4x.avif",
+			"ext": ".avif"
+		},
+		{
+			"name": "bubbleR",
+			"id": "01FTM0P4M80003AV56G21Q6PZ8",
+			"url": "https://cdn.7tv.app/emote/01FTM0P4M80003AV56G21Q6PZ8/4x.avif",
+			"ext": ".avif"
 		}
 	],
 	"bttv": [

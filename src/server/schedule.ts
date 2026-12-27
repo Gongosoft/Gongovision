@@ -1,4 +1,5 @@
 import { DurableObject } from 'cloudflare:workers';
+import { isAccessAuthorized } from '@/server/access.ts';
 import { handlePush, handleRead } from '@/lib/schedule/handlers.ts';
 import type { StoredSchedule } from '@/types/schedule.d.ts';
 
@@ -9,7 +10,7 @@ export class Schedule extends DurableObject<Env> {
 
 		if (pathname === '/stream/schedule/push') {
 			return handlePush(request, {
-				secret: this.env.SCHEDULE_PUSH_TOKEN,
+				authorize: isAccessAuthorized,
 				store: async (value) => this.ctx.storage.put('latest', value),
 				now: Date.now()
 			});

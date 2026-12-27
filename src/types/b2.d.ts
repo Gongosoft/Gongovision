@@ -1,11 +1,9 @@
 export interface B2Object {
 	name: string;
+	/** full bucket key including the prefix, eg. 'twitch_vods/[2025-02-20] twitch sucks !archive.mp4' */
+	key: string;
 	url: string;
 	size: number;
-}
-
-export interface VOD extends B2Object {
-	thumbnail?: string | null;
 }
 
 export interface B2ListResponse {

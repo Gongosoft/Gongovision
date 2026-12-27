@@ -6,6 +6,20 @@ export function formatBytes(bytes: number): string {
 	return bytes / 1e9 >= 0.1 ? `${(bytes / 1e9).toFixed(1)} GB` : `${(bytes / 1e6).toFixed(0)} MB`;
 }
 
+/** formats a duration in seconds as `42m` or `1h 20m`, or `30s` when it is under a minute */
+export function formatDuration(seconds: number): string {
+	if (seconds < 60) {
+		return `${Math.round(seconds)}s`;
+	}
+	const total = Math.round(seconds / 60);
+	const hours = Math.floor(total / 60);
+	const minutes = total % 60;
+	if (hours === 0) {
+		return `${minutes}m`;
+	}
+	return minutes === 0 ? `${hours}h` : `${hours}h ${minutes}m`;
+}
+
 /** parses `1h2m3s`, `2m3s`, `45s` and plain seconds into seconds */
 export function parseTimestamp(value: string | undefined): number {
 	if (!value) {
@@ -25,6 +39,11 @@ export function parseTimestamp(value: string | undefined): number {
 /** left-pads a unit so `1:02:03` reads correctly */
 function pad(n: number): string {
 	return String(n).padStart(2, '0');
+}
+
+/** `s01e02`, as used in URLs and R2 keys */
+export function episodeCode(season: number, number: number): string {
+	return `s${pad(season)}e${pad(number)}`;
 }
 
 /**

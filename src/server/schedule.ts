@@ -16,8 +16,13 @@ export class Schedule extends DurableObject<Env> {
 		}
 
 		if (pathname === '/stream/schedule') {
+			const now = Date.now();
 			const stored = await this.ctx.storage.get<StoredSchedule>('latest');
-			return handleRead(request, stored, Date.now());
+			if (import.meta.env.DEV) {
+				const { orFake } = await import('@/lib/schedule/fake.ts');
+				return handleRead(request, orFake(stored, now), now);
+			}
+			return handleRead(request, stored, now);
 		}
 
 		return new Response('Not Found', { status: 404 });

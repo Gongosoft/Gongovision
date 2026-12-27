@@ -10,7 +10,6 @@ export default defineConfig({
 	},
 	test: {
 		environment: 'node',
-		include: ['src/**/*.test.ts'],
-		setupFiles: ['src/lib/schedule/test-setup.ts']
+		include: ['src/**/*.test.ts']
 	}
 });

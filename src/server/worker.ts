@@ -65,7 +65,7 @@ export default {
 			return env.CALLOFTHEGONGO.getByName('singleton').fetch(request);
 		}
 
-		// GET is cached for 10 s by Workers Cache ([cache] in wrangler.toml); the push is a POST with a token, never cached
+		// GET is cached for 10 s by Workers Cache ([cache] in wrangler.toml); the push is a POST, never cached
 		if (pathname === '/stream/schedule' || pathname === '/stream/schedule/push') {
 			return env.SCHEDULE.getByName('singleton').fetch(request);
 		}

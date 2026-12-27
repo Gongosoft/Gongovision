@@ -68,10 +68,3 @@ export interface ScheduleResponse extends Omit<ScheduleFeed, 'generated_at'> {
 		updated_at: string | null;
 	};
 }
-
-declare global {
-	/** Workers-only; the DOM types this project checks against don't have it */
-	interface SubtleCrypto {
-		timingSafeEqual: (a: ArrayBuffer | ArrayBufferView, b: ArrayBuffer | ArrayBufferView) => boolean;
-	}
-}

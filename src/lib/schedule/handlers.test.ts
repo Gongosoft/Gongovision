@@ -10,7 +10,6 @@ import {
 } from '@/lib/schedule/handlers.ts';
 import type { ScheduleFeed, ScheduleResponse, StoredSchedule } from '@/types/schedule.d.ts';
 
-const SECRET = 'test-secret-token';
 const NOW = Date.parse('2026-12-21T23:30:00Z');
 
 /** the sample feed from the handoff */
@@ -61,7 +60,6 @@ function feedWith(change: (feed: Json, now: Json) => void): string {
 
 interface PushInit {
 	body?: BodyInit | null;
-	token?: string | null;
 	contentType?: string | null;
 	method?: string;
 	headers?: Record<string, string>;
@@ -69,15 +67,11 @@ interface PushInit {
 
 function pushRequest({
 	body = JSON.stringify(sampleFeed()),
-	token = SECRET,
 	contentType = 'application/json',
 	method = 'POST',
 	headers = {}
 }: PushInit): Request {
 	const all: Record<string, string> = { ...headers };
-	if (token !== null) {
-		all.Authorization = `Bearer ${token}`;
-	}
 	if (contentType !== null) {
 		all['Content-Type'] = contentType;
 	}
@@ -94,12 +88,10 @@ interface PushResult {
 	stored: StoredSchedule[];
 }
 
-/** `secret` defaults to the test secret; pass `undefined` explicitly for an unset one */
-async function push(init: PushInit = {}, ...rest: [secret?: string]): Promise<PushResult> {
-	const secret = rest.length > 0 ? rest[0] : SECRET;
+async function push(init: PushInit = {}, authorized = true): Promise<PushResult> {
 	const stored: StoredSchedule[] = [];
 	const response = await handlePush(pushRequest(init), {
-		secret,
+		authorize: async () => authorized,
 		store: async (value) => {
 			stored.push(value);
 		},
@@ -135,32 +127,13 @@ describe('push auth', () => {
 		expect(stored).toEqual([{ feed: sampleFeed(), receivedAt: NOW }]);
 	});
 
-	it('replies 503 when the secret is not set', async () => {
-		const results = await Promise.all([push({}, undefined), push({}, '')]);
+	it('replies 403 without Cloudflare Access, before reading the body', async () => {
+		const bodies = [undefined, 'x'.repeat(MAX_BODY_BYTES + 1)];
+		const results = await Promise.all(bodies.map(async (body) => push({ body }, false)));
 		for (const { response, stored } of results) {
-			expect(response.status).toBe(503);
+			expect(response.status).toBe(403);
 			expect(stored).toHaveLength(0);
 		}
-	});
-
-	it('replies 401 for a missing, wrong, or differently sized token', async () => {
-		const tokens = [null, 'wrong', 'x', `${SECRET}x`, SECRET.slice(0, -1)];
-		const results = await Promise.all(tokens.map(async (token) => push({ token })));
-		for (const { response, stored } of results) {
-			expect(response.status).toBe(401);
-			expect(response.headers.get('WWW-Authenticate')).toBe('Bearer');
-			expect(stored).toHaveLength(0);
-		}
-	});
-
-	it('only accepts the Bearer scheme', async () => {
-		const { response } = await push({ token: null, headers: { Authorization: `Basic ${SECRET}` } });
-		expect(response.status).toBe(401);
-	});
-
-	it('checks the token before reading the body', async () => {
-		const { response } = await push({ token: 'wrong', body: 'x'.repeat(MAX_BODY_BYTES + 1) });
-		expect(response.status).toBe(401);
 	});
 
 	it('refuses other methods', async () => {
@@ -354,10 +327,9 @@ describe('caching', () => {
 	it('never caches a push reply, whatever the outcome', async () => {
 		const results = await Promise.all([
 			push(),
-			push({ token: 'wrong' }),
+			push({}, false),
 			push({ contentType: 'text/plain' }),
-			push({ body: '{' }),
-			push({}, undefined)
+			push({ body: '{' })
 		]);
 		expect(results.map(({ response }) => response.headers.get('Cache-Control'))).toEqual(
 			results.map(() => 'no-store')

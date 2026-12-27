@@ -13,23 +13,6 @@ function reply(status: number, body: string | null = null, headers: Record<strin
 	return new Response(body, { status, headers: { ...NO_STORE, ...headers } });
 }
 
-async function sha256(value: string): Promise<ArrayBuffer> {
-	return crypto.subtle.digest('SHA-256', new TextEncoder().encode(value));
-}
-
-/**
- * Compares the bearer token with the secret in constant time. Both are hashed first:
- * `timingSafeEqual` throws on different lengths, and hashing also hides the secret's length.
- */
-export async function isAuthorized(header: string | null, secret: string): Promise<boolean> {
-	const token = /^Bearer\s+(?<token>\S+)\s*$/i.exec(header ?? '')?.groups?.token;
-	if (!token) {
-		return false;
-	}
-	const [presented, expected] = await Promise.all([sha256(token), sha256(secret)]);
-	return crypto.subtle.timingSafeEqual(presented, expected);
-}
-
 function isJson(request: Request): boolean {
 	const type = request.headers.get('Content-Type')?.split(';')[0]?.trim().toLowerCase();
 	return type === 'application/json';
@@ -76,22 +59,19 @@ function parseJson(bytes: Uint8Array): unknown {
 }
 
 interface PushOptions {
-	secret: string | undefined;
+	/** whether the request came through Cloudflare Access */
+	authorize: (request: Request) => Promise<boolean>;
 	store: (value: StoredSchedule) => Promise<void>;
 	now: number;
 }
 
 /** `POST /stream/schedule/push` from the Stream Manager */
-export async function handlePush(request: Request, { secret, store, now }: PushOptions): Promise<Response> {
+export async function handlePush(request: Request, { authorize, store, now }: PushOptions): Promise<Response> {
 	if (request.method !== 'POST') {
 		return reply(405, null, { Allow: 'POST' });
 	}
-	if (!secret) {
-		console.error('schedule push refused: SCHEDULE_PUSH_TOKEN is not set');
-		return reply(503, 'Schedule push is not configured');
-	}
-	if (!(await isAuthorized(request.headers.get('Authorization'), secret))) {
-		return reply(401, 'Unauthorized', { 'WWW-Authenticate': 'Bearer' });
+	if (!(await authorize(request))) {
+		return reply(403);
 	}
 	if (!isJson(request)) {
 		return reply(415, 'Expected Content-Type: application/json');

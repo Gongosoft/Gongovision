@@ -27,7 +27,8 @@ export async function verifyAccessToken(
 ): Promise<boolean> {
 	try {
 		const { payload } = await jwtVerify(token, keys ?? keysFor(teamDomain), { issuer: teamDomain, audience });
-		console.info('Access sign-in:', typeof payload.email === 'string' ? payload.email : 'unknown');
+		// people have an email, service tokens a common name
+		console.info('Access sign-in:', payload.email || payload.common_name || 'unknown');
 		return true;
 	} catch (error) {
 		console.warn('Access token rejected:', error instanceof Error ? error.message : error);

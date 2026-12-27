@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import '@/styles/tweakpane.css';
 import { useTweakpaneDrag } from '@/composables/useTweakpaneDrag.ts';
 import { onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue';
 import { createPane, flashTitle, groupOptions, hint } from '@/utils/tweakpane.ts';
@@ -326,7 +327,7 @@ onBeforeUnmount(() => {
 
 	/* tweakpane theme tweaks: bigger text and roomier rows (defaults live on .tp-rotv) */
 	& :deep(.tp-rotv) {
-		font-size: 13px;
+		font-size: 14px;
 		--tp-blade-value-width: 150px;
 		--tp-container-unit-size: 24px;
 	}
@@ -346,7 +347,7 @@ onBeforeUnmount(() => {
 	& :deep(.tp-rotv_t) {
 		align-items: center;
 		display: grid;
-		font-size: 12px;
+		font-size: 14px;
 		font-variant-numeric: tabular-nums;
 		grid-template-columns: 1fr auto 1fr;
 	}
@@ -421,8 +422,8 @@ onBeforeUnmount(() => {
 
 	/* mic / desktop audio toggle state */
 	& :deep(.tp-lblv.on .tp-btnv_b) {
-		background: #fff;
-		color: var(--btn-fg);
+		background: var(--color-active);
+		color: var(--color-bg);
 	}
 }
 </style>

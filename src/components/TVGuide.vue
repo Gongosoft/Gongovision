@@ -697,16 +697,16 @@ useEventListener(window, 'keydown', (event: KeyboardEvent) => {
 /* ------------------------------------------------------------------ Gongo neon, the Stream Manager panel's default */
 
 .tv-guide[data-family='gongo'] {
-	--c-top: #120e20;
-	--c-bg: #0b0a14;
-	--c-text: #f2ecff;
-	--c-muted: #ab9fc6;
-	--c-label: #b36bff;
-	--c-acc1: #3dff7a;
-	--c-acc2: #a6ffcb;
-	--c-acc3: #9d7bff;
-	--c-amber: #ffd23f;
-	--c-line: #352a4f;
+	--c-top: var(--color-surface-alt);
+	--c-bg: var(--color-surface);
+	--c-text: var(--color-text);
+	--c-muted: var(--color-text-muted);
+	--c-label: var(--color-primary);
+	--c-acc1: var(--color-active);
+	--c-acc2: var(--color-active-soft);
+	--c-acc3: var(--color-primary-soft);
+	--c-amber: var(--color-accent);
+	--c-line: var(--color-border);
 
 	--g-bg: var(--c-bg);
 	--g-cell: transparent;

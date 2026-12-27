@@ -1,0 +1,48 @@
+/* Tweakpane in the site's look, for the Gongoizer and emote wall panels. */
+:root {
+	--tp-base-background-color: var(--color-surface);
+	--tp-base-border-radius: 0;
+	--tp-base-font-family: var(--font-body);
+	--tp-base-shadow-color: rgb(0 0 0 / 0.5);
+	--tp-blade-border-radius: 0;
+	--tp-button-background-color: var(--color-surface-alt);
+	--tp-button-background-color-active: var(--color-border-light);
+	--tp-button-background-color-focus: var(--color-border-light);
+	--tp-button-background-color-hover: var(--color-border);
+	--tp-button-foreground-color: var(--color-text);
+	--tp-container-background-color: var(--color-surface-alt);
+	--tp-container-background-color-active: var(--color-border-light);
+	--tp-container-background-color-focus: var(--color-border);
+	--tp-container-background-color-hover: var(--color-border);
+	--tp-container-foreground-color: var(--color-primary);
+	--tp-groove-foreground-color: var(--color-border);
+	--tp-input-background-color: var(--color-bg);
+	--tp-input-background-color-active: var(--color-border-light);
+	--tp-input-background-color-focus: var(--color-border);
+	--tp-input-background-color-hover: var(--color-border);
+	--tp-input-foreground-color: var(--color-active);
+	--tp-label-foreground-color: var(--color-text-secondary);
+	--tp-monitor-background-color: var(--color-bg);
+	--tp-monitor-foreground-color: var(--color-active);
+}
+
+.tp-rotv {
+	border: 1px solid var(--color-border-light);
+}
+
+/* the knobs of sliders share their colours with the buttons, which are too dark to find on a slider */
+.tp-sldv_k::after {
+	background-color: var(--color-primary) !important;
+}
+
+.tp-sldv_t:is(:hover, :focus, :active) .tp-sldv_k::after {
+	background-color: var(--color-text) !important;
+}
+
+.tp-btnv_b,
+.tp-lstv_s,
+.tp-ckbv_w,
+.tp-txtv_i,
+.gongoizer-save {
+	box-shadow: inset 0 0 0 1px var(--color-border-light) !important;
+}

@@ -1,3 +1,36 @@
+@property --hue {
+	inherits: false;
+	initial-value: 0;
+	syntax: '<number>';
+}
+
+/* where in the cycle to start, which src/utils/hueStart.ts picks; before that it hasn't started */
+@property --hue-start {
+	inherits: false;
+	initial-value: 1ms;
+	syntax: '<time>';
+}
+
+@keyframes hueShift {
+	to {
+		--hue: 360;
+	}
+}
+
+/*
+ * The site's purple and green until first hovered. From then on they move through the other colours,
+ * from a random one, and stay at the one they got to. `--lit` and `--lit-active` are the colours, for the element itself and what is in it.
+ */
+.hue {
+	--lit: oklch(from var(--color-primary) l c calc(h + var(--hue)));
+	--lit-active: oklch(from var(--color-active) l c calc(h + var(--hue)));
+	animation: hueShift 12s linear var(--hue-start) infinite paused;
+
+	&:is(:hover, :focus-visible) {
+		animation-play-state: running;
+	}
+}
+
 @keyframes backgroundShift {
 	0%,
 	100% {
@@ -320,5 +353,24 @@
 
 	&:hover {
 		animation-play-state: running;
+	}
+}
+
+/*
+ * The site's icon look: a hard black shadow behind, and a white glow while its button is hovered.
+ * Needs --icon-size. Icons use a 24px grid, so --px keeps the shadow on whole icon pixels.
+ */
+.icon-shadow {
+	--px: calc(var(--icon-size) / 24);
+	--shadow: drop-shadow(calc(var(--px) * 2) calc(var(--px) * 2) 0 #000);
+	display: block;
+	filter: var(--shadow);
+	height: var(--icon-size);
+	transition: filter 0.25s ease-out;
+	width: var(--icon-size);
+
+	:is(a, button):not(:disabled):hover > & {
+		filter: var(--shadow) drop-shadow(0 0 2px #fff) drop-shadow(0 0 6px rgb(255 255 255 / 0.8))
+			drop-shadow(0 0 14px rgb(255 255 255 / 0.45));
 	}
 }

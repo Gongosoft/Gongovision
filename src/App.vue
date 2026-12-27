@@ -159,7 +159,7 @@ body {
 body {
 	accent-color: var(--color-accent);
 	background-color: var(--color-bg);
-	font-family: 'Gohu';
+	font-family: var(--font-body);
 }
 
 video-player,

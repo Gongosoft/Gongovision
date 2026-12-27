@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import '@/styles/status.css';
+import UIButton from '@/components/ui/UIButton.vue';
+import UIStatus from '@/components/ui/UIStatus.vue';
 import heartSVG from '@/assets/images/heart.svg?raw';
 import backSVG from '@/assets/images/arrow-left.svg?raw';
 import shuffleSVG from '@/assets/images/shuffle.svg?raw';
@@ -54,13 +55,10 @@ useHead({ title: computed(() => formatBytes(get(totalSize)) || 'VODs') });
 	</div>
 	<div id="vods">
 		<div v-if="loading"></div>
-		<div v-else-if="errorMessage" class="status status-fill status-muted">
-			<span class="status-error">{{ errorMessage }}</span>
-			<button class="status-retry" @click="refresh">retry</button>
-		</div>
-		<div v-else-if="vods.length === 0" class="status status-fill status-muted">
-			<span>no VODs available.</span>
-		</div>
+		<UIStatus v-else-if="errorMessage" error :message="errorMessage">
+			<UIButton @click="refresh">retry</UIButton>
+		</UIStatus>
+		<UIStatus v-else-if="vods.length === 0" message="no VODs available." />
 		<div v-else ref="grid" class="grid">
 			<RouterLink v-for="vod in vods" :key="vod.name" :to="formatPath(vod)" class="card">
 				<div class="thumbnail">

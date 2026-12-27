@@ -3,6 +3,7 @@ import '@/styles/scene.css';
 import '@/styles/status.css';
 import '@videojs/html/video/skin';
 import '@videojs/html/video/player';
+import UIStatus from '@/components/ui/UIStatus.vue';
 import mediaImage from '@/assets/images/offline-background.avif';
 import { useHead } from '@unhead/vue';
 import { useRoute, useRouter } from 'vue-router';
@@ -165,10 +166,8 @@ useMediaSession(metadata);
 
 <template>
 	<div class="scene scene-dark">
-		<div v-if="loading || errorMessage || !clip" class="status">
-			<span v-if="loading">loading clips...</span>
-			<span v-else class="status-error">{{ errorMessage || 'no clips available' }}</span>
-		</div>
+		<div v-if="loading" class="status">loading clips...</div>
+		<UIStatus v-else-if="errorMessage || !clip" error :message="errorMessage || 'no clips available'" />
 		<div v-else id="clips">
 			<div class="stage" :class="{ active: active === 0 }">
 				<video-player>

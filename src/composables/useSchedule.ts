@@ -1,6 +1,6 @@
 import { buildGuide } from '@/lib/schedule/timeline.ts';
 import { computed, ref, shallowRef, toValue, watch } from 'vue';
-import { get, useDocumentVisibility, useIntervalFn } from '@vueuse/core';
+import { get, useDocumentVisibility, useIntervalFn, useTemporalNow } from '@vueuse/core';
 import type { GuideRow } from '@/lib/schedule/timeline.ts';
 import type { ScheduleResponse } from '@/types/schedule.d.ts';
 import type { ComputedRef, MaybeRefOrGetter, Ref } from 'vue';
@@ -29,8 +29,8 @@ interface UseScheduleReturn {
 	available: ComputedRef<boolean>;
 	stale: ComputedRef<boolean>;
 	rows: ComputedRef<GuideRow[]>;
-	/** the viewer's wall-clock time, corrected by the server's clock */
-	clock: ComputedRef<number>;
+	/** the time where the viewer is, corrected by the server's clock */
+	clock: ComputedRef<Temporal.ZonedDateTime>;
 	refresh: () => Promise<void>;
 }
 
@@ -58,7 +58,6 @@ export function useSchedule({ media, open }: UseScheduleOptions): UseScheduleRet
 	/** server clock minus local clock */
 	const offset = ref(0);
 	const latency = ref(0);
-	const now = ref(Date.now());
 	let loading: Promise<void> | null = null;
 
 	async function load(): Promise<void> {
@@ -92,14 +91,24 @@ export function useSchedule({ media, open }: UseScheduleOptions): UseScheduleRet
 		}
 	}
 
-	function tick(): void {
-		now.value = Date.now();
-		latency.value = latencyOf(toValue(media));
-	}
-
 	const visibility = useDocumentVisibility();
 	const poll = useIntervalFn(refresh, POLL_MS, { immediate: false });
-	const ticker = useIntervalFn(tick, TICK_MS, { immediate: false });
+	const {
+		now,
+		pause: stopClock,
+		resume: startClock
+	} = useTemporalNow({
+		timezone: Temporal.Now.timeZoneId(),
+		scheduler: (update) =>
+			useIntervalFn(
+				() => {
+					update();
+					latency.value = latencyOf(toValue(media));
+				},
+				TICK_MS,
+				{ immediate: false, immediateCallback: true }
+			)
+	});
 
 	watch(
 		visibility,
@@ -118,18 +127,17 @@ export function useSchedule({ media, open }: UseScheduleOptions): UseScheduleRet
 		open,
 		(isOpen) => {
 			if (isOpen) {
-				tick();
+				startClock();
 				void refresh();
-				ticker.resume();
 			} else {
-				ticker.pause();
+				stopClock();
 			}
 		},
 		{ immediate: true }
 	);
 
-	const clock = computed(() => get(now) + get(offset));
-	const viewerTime = computed(() => get(clock) - get(latency));
+	const clock = computed(() => get(now).add({ milliseconds: Math.round(get(offset)) }));
+	const viewerTime = computed(() => get(clock).epochMilliseconds - get(latency));
 
 	const available = computed(() => {
 		const state = get(response)?.feed.state;

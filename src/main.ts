@@ -4,6 +4,11 @@ import { createApp } from 'vue';
 import { createHead } from '@unhead/vue/client';
 import { CanonicalPlugin, InferSeoMetaPlugin } from '@unhead/vue/plugins';
 
+// not in Safari before 27.3
+if (!('Temporal' in globalThis)) {
+	await import('temporal-polyfill/global');
+}
+
 const app = createApp(App);
 const head = createHead({
 	plugins: [

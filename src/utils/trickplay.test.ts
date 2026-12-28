@@ -15,12 +15,12 @@ const trickplay: Trickplay = {
 describe('trickplayFrame', () => {
 	it('finds the sheet and the place on it', () => {
 		expect(trickplayFrame('show', trickplay, 0)).toEqual({
-			url: '/r2/programs/show/trickplay-abc-0.avif',
+			url: '/r2/programs/show/trickplay-abc-0.jpg',
 			column: 0,
 			row: 0
 		});
 		expect(trickplayFrame('show', trickplay, 137)).toEqual({
-			url: '/r2/programs/show/trickplay-abc-1.avif',
+			url: '/r2/programs/show/trickplay-abc-1.jpg',
 			column: 7,
 			row: 3
 		});

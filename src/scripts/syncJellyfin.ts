@@ -10,9 +10,12 @@
  *
  * Images: src/assets/images/programs/<slug>/{poster,backdrop,backdrop-2,...,logo,thumb}.avif. An image
  * of the same name put there by hand in another format is left alone.
- * Trickplay: R2 programs/<slug>/trickplay-<version>-<n>.avif, described in trickplay.json. For a series
- * it is per episode, in programs/<slug>/<s01e02>/ and described in D1 (vod_episodes), where the production
+ *
+ * Trickplay: Jellyfin's own JPGs, since converting them to AVIF blurs them, as R2
+ * programs/<slug>/trickplay-<version>-<n>.jpg, described in trickplay.json. For a series it is per
+ * episode, in programs/<slug>/<s01e02>/ and described in D1 (vod_episodes), where the production
  * database is what says which are uploaded already.
+ *
  * Episodes: TheTVDB's guide, which the series' NFO links to, plus the files in the library.
  */
 import sharp from 'sharp';
@@ -48,7 +51,7 @@ const DATABASE = 'gongo';
 /** albums and comics have nothing to show on a stream */
 const SKIPPED = /^\/data\/media\/(?:music|literature)\//;
 
-/** Bump after changing IMAGES or TRICKPLAY_QUALITY, so everything is made again. */
+/** Bump after changing IMAGES, so everything is made again. */
 const SETTINGS_VERSION = 1;
 const IMAGES = {
 	poster: { width: 400, height: 600, quality: 50 },
@@ -65,7 +68,6 @@ const SOURCE_NAMES: Record<ImageKind, RegExp> = {
 	thumb: /^(?:landscape|thumb)$/
 };
 const OUTPUT_NAME = /^(?:poster|backdrop(?:-\d+)?|logo|thumb)\.avif$/;
-const TRICKPLAY_QUALITY = 35;
 
 interface Item {
 	slug: string;
@@ -264,7 +266,7 @@ function describeTrickplay({ files, info }: { files: string[]; info: TrickplayIn
 	};
 }
 
-const convertLimit = pLimit(8);
+const uploadLimit = pLimit(8);
 
 /** R2 has the odd hiccup, and one in thousands of uploads shouldn't end the run. */
 async function retry<T>(action: () => Promise<T>, attempts = 5): Promise<T> {
@@ -280,16 +282,16 @@ async function retry<T>(action: () => Promise<T>, attempts = 5): Promise<T> {
 }
 
 const sheetKey = (slug: string, version: string, index: number): string =>
-	`programs/${slug}/trickplay-${version}-${index}.avif`;
+	`programs/${slug}/trickplay-${version}-${index}.jpg`;
 
 async function uploadTrickplay(bucket: R2Bucket, slug: string, version: string, files: string[]): Promise<void> {
 	await Promise.all(
 		files.map(async (file, index) =>
-			convertLimit(async () => {
-				const sheet = await sharp(file).avif({ quality: TRICKPLAY_QUALITY, effort: 1 }).toBuffer();
+			uploadLimit(async () => {
+				const sheet = await readFile(file);
 				await retry(async () =>
 					bucket.put(sheetKey(slug, version, index), new Uint8Array(sheet).buffer, {
-						httpMetadata: { contentType: 'image/avif', cacheControl: 'public, max-age=31536000, immutable' }
+						httpMetadata: { contentType: 'image/jpeg', cacheControl: 'public, max-age=31536000, immutable' }
 					})
 				);
 			})

@@ -53,7 +53,7 @@ export interface ProgramSearchResponse {
 
 /**
  * Frames taken through a video, on sheets of `columns` × `rows`, in R2 at
- * `programs/<slug>/trickplay-<version>-<sheet>.avif`. Written by `src/scripts/syncJellyfin.ts`.
+ * `programs/<slug>/trickplay-<version>-<sheet>.jpg`. Written by `src/scripts/syncJellyfin.ts`.
  */
 export interface Trickplay {
 	version: string;

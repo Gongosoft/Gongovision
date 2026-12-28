@@ -17,7 +17,7 @@ export function trickplayFrame(path: string, trickplay: Trickplay, index: number
 	const frame = Math.min(Math.max(Math.floor(index), 0), count - 1);
 	const perSheet = columns * rows;
 	return {
-		url: `/r2/programs/${path}/trickplay-${version}-${Math.floor(frame / perSheet)}.avif`,
+		url: `/r2/programs/${path}/trickplay-${version}-${Math.floor(frame / perSheet)}.jpg`,
 		column: frame % columns,
 		row: Math.floor((frame % perSheet) / columns)
 	};

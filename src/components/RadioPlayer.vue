@@ -3,7 +3,7 @@ import '@videojs/html/live-audio/player';
 import '@/components/videojs/live-audio/skin.ts';
 import { useVolumeWheel } from '@/composables/useVolumeWheel.ts';
 import { useMediaSession } from '@/composables/useMediaSession.ts';
-import { get, useEventListener, useLocalStorage } from '@vueuse/core';
+import { get, useEventListener, useLocalStorage, useTimeoutFn } from '@vueuse/core';
 import { computed, nextTick, onMounted, onUnmounted, ref, useTemplateRef, watch } from 'vue';
 import type { ApiSong } from '@/types/azuracast.d.ts';
 import type { LiveAudioPlayerElement } from '@videojs/html/live-audio';
@@ -55,10 +55,8 @@ const streamUrl = computed(() => {
 });
 
 let pausedAt: number | null = null;
-let reconnectTimer: ReturnType<typeof setTimeout> | undefined = undefined;
 
 async function reconnect(): Promise<void> {
-	clearTimeout(reconnectTimer);
 	nonce.value = Date.now();
 	await nextTick();
 	// paused while waiting to reconnect: the fresh URL is ready for the next play
@@ -72,6 +70,13 @@ async function reconnect(): Promise<void> {
 	}
 }
 
+const { start: reconnectLater, stop: cancelReconnect } = useTimeoutFn(reconnect, RECONNECT_DELAY, { immediate: false });
+
+function reconnectNow(): void {
+	cancelReconnect();
+	void reconnect();
+}
+
 useEventListener(audio, 'pause', () => {
 	pausedAt = Date.now();
 });
@@ -80,7 +85,7 @@ useEventListener(audio, 'play', () => {
 	const stale = pausedAt !== null && Date.now() - pausedAt > RESUME_LIVE_AFTER;
 	pausedAt = null;
 	if (stale) {
-		void reconnect();
+		reconnectNow();
 	}
 });
 
@@ -91,8 +96,7 @@ useEventListener(audio, 'error', () => {
 	}
 	// a failed reconnect reports an unsupported source, with the element still set to play
 	if (media.error.code === MediaError.MEDIA_ERR_NETWORK || !media.paused) {
-		clearTimeout(reconnectTimer);
-		reconnectTimer = setTimeout(() => void reconnect(), RECONNECT_DELAY);
+		reconnectLater();
 	}
 });
 
@@ -100,7 +104,7 @@ watch(
 	() => src,
 	() => {
 		if (get(audio)?.paused === false) {
-			void reconnect();
+			reconnectNow();
 		}
 	}
 );
@@ -135,10 +139,7 @@ onMounted(() => {
 	sync();
 });
 
-onUnmounted(() => {
-	unsubscribe?.();
-	clearTimeout(reconnectTimer);
-});
+onUnmounted(() => unsubscribe?.());
 
 useVolumeWheel(container, player);
 

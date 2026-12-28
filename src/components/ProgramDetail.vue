@@ -13,7 +13,7 @@ import { useEpisodes } from '@/composables/useEpisodes.ts';
 import { formatDuration, formatTimestamp } from '@/utils/format.ts';
 import type { ProgramEntry } from '@/composables/useVODLibrary.ts';
 
-const { entry, selectedTags } = defineProps<{ entry: ProgramEntry; selectedTags: string[] }>();
+const { entry, selectedTags, open } = defineProps<{ entry: ProgramEntry; selectedTags: string[]; open: boolean }>();
 const emit = defineEmits<{ close: []; browseTag: [name: string] }>();
 
 /** the selected episode's code, empty for the show itself */
@@ -78,7 +78,7 @@ watch(episodeCode, () => get(top)?.scrollIntoView({ block: 'start', behavior: 's
 </script>
 
 <template>
-	<UIDialog :open="true" :wide="pictured" :title="entry.program.title" @update:open="emit('close')">
+	<UIDialog :open="open" :wide="pictured" :title="entry.program.title" @update:open="emit('close')">
 		<div ref="top" class="top" :class="{ plain: !pictured }">
 			<ProgramPreview
 				v-if="pictured"

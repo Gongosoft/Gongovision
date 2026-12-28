@@ -9,7 +9,7 @@ const { refresh } = useStreamSource();
 <template>
 	<div id="STOPTAPE" title="Offline" @click="refresh">
 		<Background contained />
-		<img :src="offline" alt="Offline" />
+		<img :src="offline" />
 	</div>
 </template>
 

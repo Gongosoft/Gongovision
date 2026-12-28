@@ -2,7 +2,8 @@
 import UICross from '@/components/ui/UICross.vue';
 import UIPanel from '@/components/ui/UIPanel.vue';
 import UIButton from '@/components/ui/UIButton.vue';
-import { onBeforeUnmount, onMounted, useTemplateRef, watch } from 'vue';
+import { useGrow } from '@/composables/useGrow.ts';
+import { nextTick, onBeforeUnmount, onMounted, ref, useTemplateRef, watch } from 'vue';
 
 /** A modal window. Escape, the close button and a click beside it all close it. */
 const { wide = false, full = false } = defineProps<{
@@ -14,18 +15,44 @@ const { wide = false, full = false } = defineProps<{
 
 const open = defineModel<boolean>('open', { default: false });
 const dialog = useTemplateRef<HTMLDialogElement>('dialog');
+const panel = useTemplateRef<InstanceType<typeof UIPanel>>('panel');
 
-function sync(): void {
-	if (open.value && !dialog.value?.open) {
-		dialog.value?.showModal();
-	} else if (!open.value) {
-		dialog.value?.close();
+/** stays true while the closing animation runs, after `open` has gone false */
+const shown = ref(false);
+/** what was clicked to open it */
+let opener: Element | null = null;
+
+const { grow } = useGrow({
+	panel,
+	backdrop: dialog,
+	source: () => opener,
+	onDone: () => {
+		if (!open.value) {
+			dialog.value?.close();
+			shown.value = false;
+		}
+	}
+});
+
+async function sync(): Promise<void> {
+	if (open.value) {
+		if (!shown.value) {
+			opener = document.activeElement === document.body ? null : document.activeElement;
+			shown.value = true;
+			// so there is something to focus
+			await nextTick();
+		}
+		if (open.value && !dialog.value?.open) {
+			dialog.value?.showModal();
+		}
+	}
+	if (shown.value) {
+		grow(open.value);
 	}
 }
 
 onMounted(sync);
-// after rendering, so there is something to focus
-watch(open, sync, { flush: 'post' });
+watch(open, sync);
 // closing it properly is what gives focus back to whatever opened it
 onBeforeUnmount(() => dialog.value?.close());
 </script>
@@ -37,8 +64,9 @@ onBeforeUnmount(() => dialog.value?.close());
 		:class="{ wide, full }"
 		:aria-label="title"
 		@click.self="open = false"
+		@cancel.prevent="open = false"
 		@close="open = false">
-		<UIPanel v-if="open" as="div" class="window" :title="title">
+		<UIPanel v-if="shown" ref="panel" as="div" class="window" :title="title">
 			<template #actions>
 				<UIButton class="close" aria-label="Close" title="Close" @click="open = false"><UICross /></UIButton>
 			</template>
@@ -74,7 +102,7 @@ onBeforeUnmount(() => dialog.value?.close());
 	}
 
 	&::backdrop {
-		background: rgb(7 6 13 / 0.8);
+		background: rgb(7 6 13 / calc(0.8 * var(--shade, 1)));
 	}
 }
 

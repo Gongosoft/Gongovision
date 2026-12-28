@@ -24,8 +24,8 @@ import { useRouteQuery } from '@vueuse/router';
 import { formatBytes } from '@/utils/format.ts';
 import { useRoute, useRouter } from 'vue-router';
 import { prefetchClips } from '@/composables/useClips.ts';
-import { computed, onMounted, useTemplateRef, watch } from 'vue';
 import { useScrollMemory } from '@/composables/useScrollMemory.ts';
+import { computed, onMounted, shallowRef, useTemplateRef, watch, watchEffect } from 'vue';
 import { get, onKeyStroke, useElementSize, useLocalStorage, useMediaQuery } from '@vueuse/core';
 import { SHOW_SORTS, SORT_ORDERS, STREAM_SORTS, useVODLibrary } from '@/composables/useVODLibrary.ts';
 import type { ProgramEntry, ShowSort, StreamEntry, StreamSort } from '@/composables/useVODLibrary.ts';
@@ -106,6 +106,11 @@ const {
 });
 
 const openEntry = computed(() => (get(showSlug) ? (get(entriesBySlug).get(get(showSlug)) ?? null) : null));
+/** the one to draw, which is still there while its window closes */
+const drawnEntry = shallowRef<ProgramEntry | null>(null);
+watchEffect(() => {
+	drawnEntry.value = get(openEntry) ?? drawnEntry.value;
+});
 
 // Kept across visits: a filter panel that forgets it was open is annoying to re-open.
 const filtersOpen = useLocalStorage('vods:filters-open', false);
@@ -485,9 +490,11 @@ useHead({
 	</div>
 
 	<ProgramDetail
-		v-if="openEntry"
+		v-if="drawnEntry"
+		:key="drawnEntry.program.slug"
 		v-model:episode="episode"
-		:entry="openEntry"
+		:open="openEntry !== null"
+		:entry="drawnEntry"
 		:selected-tags="selectedTags"
 		@close="closeShow"
 		@browse-tag="browseTag" />

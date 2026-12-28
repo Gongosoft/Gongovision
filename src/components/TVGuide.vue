@@ -1,13 +1,13 @@
 <script setup lang="ts">
 import osmoBased from '@/assets/images/emotes/7tv/osmoBased.avif';
+import { useGrow } from '@/composables/useGrow.ts';
+import { computed, nextTick, ref, useTemplateRef, watch } from 'vue';
 import { useKaleidoscopeTheme } from '@/composables/useKaleidoscopeTheme.ts';
-import { computed, nextTick, ref, shallowRef, useTemplateRef, watch } from 'vue';
 import {
 	get,
-	promiseTimeout,
 	useDevicePixelRatio,
 	useEventListener,
-	useMediaQuery,
+	usePreferredReducedMotion,
 	useResizeObserver,
 	useTimeoutFn
 } from '@vueuse/core';
@@ -30,7 +30,7 @@ const root = useTemplateRef<HTMLElement>('root');
 const panel = useTemplateRef<HTMLElement>('panel');
 const list = useTemplateRef<HTMLElement>('list');
 
-const reduceMotion = useMediaQuery('(prefers-reduced-motion: reduce)');
+const motion = usePreferredReducedMotion();
 
 const { theme, cycle } = useKaleidoscopeTheme();
 const themeTitle = computed(() => {
@@ -117,7 +117,7 @@ const switching = ref<string | null>(null);
 const switchEnd = useTimeoutFn(() => (switching.value = null), 700, { immediate: false });
 
 watch(nowKey, async (key, previous) => {
-	if (get(open) && key && previous && !get(reduceMotion)) {
+	if (get(open) && key && previous && get(motion) !== 'reduce') {
 		switching.value = key;
 		switchEnd.start();
 	}
@@ -137,74 +137,16 @@ watch(theme, settle);
 
 // ------------------------------------------------------------------ opening and closing
 
-interface Box {
-	left: number;
-	top: number;
-	width: number;
-	height: number;
-}
-
-const ZOOM_STEPS = 7;
-const ZOOM_FRAME_MS = 45;
-const ZOOM_TRAIL = 3;
-
 /** stays true while the closing animation runs, after `open` has gone false */
 const shown = ref(false);
-/** the panel is hidden while the outlines zoom */
-const zooming = ref(false);
-const zoomBoxes = shallowRef<(Box & { key: number })[]>([]);
-/** each open or close bumps this, so an older animation stops where it is */
-let animation = 0;
-
-function lerp(from: number, to: number, t: number): number {
-	return from + (to - from) * t;
-}
-
-function boxOf(element: Element | null, origin: DOMRect): Box | null {
-	const rect = element?.getBoundingClientRect();
-	if (!rect?.width || !rect.height) {
-		return null;
+const { grow } = useGrow({
+	panel,
+	backdrop: root,
+	source: () => document.querySelector('#guide-trigger'),
+	onDone: () => {
+		shown.value = get(open);
 	}
-	return { left: rect.left - origin.left, top: rect.top - origin.top, width: rect.width, height: rect.height };
-}
-
-/**
- * The classic window zoom: hollow outlines step between the Guide button and the panel at a
- * low frame rate, the last few staying as a trail. Skipped when motion is reduced.
- */
-async function zoom(direction: 'open' | 'close', run: number): Promise<void> {
-	const origin = get(root)?.getBoundingClientRect();
-	const target = origin && boxOf(get(panel), origin);
-	if (!origin || !target || get(reduceMotion)) {
-		return;
-	}
-	const button = boxOf(document.querySelector('#guide-trigger'), origin) ?? {
-		left: origin.width / 2 - 8,
-		top: origin.height / 2 - 8,
-		width: 16,
-		height: 16
-	};
-	const [from, to] = direction === 'open' ? [button, target] : [target, button];
-	for (let step = 1; step <= ZOOM_STEPS; step++) {
-		if (run !== animation) {
-			return;
-		}
-		// ease out: big jumps first, then settling into place
-		const t = 1 - (1 - step / ZOOM_STEPS) ** 2;
-		const box = {
-			key: step,
-			left: lerp(from.left, to.left, t),
-			top: lerp(from.top, to.top, t),
-			width: lerp(from.width, to.width, t),
-			height: lerp(from.height, to.height, t)
-		};
-		zoomBoxes.value = [...get(zoomBoxes).slice(-(ZOOM_TRAIL - 1)), box];
-		// one frame after another, on purpose
-		// oxlint-disable-next-line eslint/no-await-in-loop
-		await promiseTimeout(ZOOM_FRAME_MS);
-	}
-	zoomBoxes.value = [];
-}
+});
 
 let returnFocus: HTMLElement | null = null;
 
@@ -215,41 +157,25 @@ function close(): void {
 watch(
 	open,
 	async (isOpen) => {
-		const run = ++animation;
-		zoomBoxes.value = [];
 		if (isOpen) {
-			if (!get(shown)) {
-				returnFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-			}
+			returnFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
 			shown.value = true;
-			zooming.value = true;
 			followNow = true;
 			await nextTick();
-			scrollToNow();
-			await zoom('open', run);
-			if (run !== animation) {
-				return;
-			}
-			zooming.value = false;
-			await nextTick();
 			get(panel)?.focus({ preventScroll: true });
-			await settle();
-			return;
+			void settle();
+			grow(isOpen);
+		} else if (get(shown)) {
+			// right away, so the player's keys already work while it closes
+			if (document.activeElement instanceof HTMLElement && get(panel)?.contains(document.activeElement)) {
+				document.activeElement.blur();
+			}
+			if (returnFocus?.isConnected) {
+				returnFocus.focus({ preventScroll: true });
+			}
+			returnFocus = null;
+			grow(isOpen);
 		}
-		if (!get(shown)) {
-			return;
-		}
-		zooming.value = true;
-		await zoom('close', run);
-		if (run !== animation) {
-			return;
-		}
-		shown.value = false;
-		zooming.value = false;
-		if (returnFocus?.isConnected) {
-			returnFocus.focus({ preventScroll: true });
-		}
-		returnFocus = null;
 	},
 	{ immediate: true }
 );
@@ -301,7 +227,7 @@ useEventListener(window, 'keydown', (event: KeyboardEvent) => {
 		v-if="shown"
 		ref="root"
 		class="tv-guide"
-		:class="{ zooming }"
+		:class="{ closing: !open }"
 		:data-family="theme.family"
 		:data-theme="theme.id"
 		:style="themeStyle"
@@ -363,22 +289,11 @@ useEventListener(window, 'keydown', (event: KeyboardEvent) => {
 				</li>
 			</ol>
 			<footer class="footer">
-				<span>Times are approximate -- There's no guarantee</span>
+				<span>Times are approximate - There's no guarantee</span>
 				<span v-if="stale" class="stale">Schedule may be out of date</span>
 				<span v-else-if="theme.credit" class="credit">{{ theme.name }} ({{ theme.credit }})</span>
 			</footer>
 		</section>
-		<span
-			v-for="box in zoomBoxes"
-			:key="box.key"
-			class="zoom-box"
-			aria-hidden="true"
-			:style="{
-				left: `${box.left}px`,
-				top: `${box.top}px`,
-				width: `${box.width}px`,
-				height: `${box.height}px`
-			}"></span>
 	</div>
 </template>
 
@@ -398,7 +313,7 @@ useEventListener(window, 'keydown', (event: KeyboardEvent) => {
 	--g-link: var(--g-accent);
 
 	align-items: center;
-	background: rgba(8, 0, 20, 0.62);
+	background: rgb(8 0 20 / calc(0.62 * var(--shade, 1)));
 	display: flex;
 	/* each theme uses two of the site's fonts: one for the schedule, one for the title or the small print */
 	--g-font: 'VCR OSD';
@@ -417,8 +332,9 @@ useEventListener(window, 'keydown', (event: KeyboardEvent) => {
 	/* above the player's controls (z-index 30) and play/pause flash (z-index 20) */
 	z-index: 40;
 
-	&.zooming .panel {
-		visibility: hidden;
+	/* clicks are for the player again */
+	&.closing {
+		pointer-events: none;
 	}
 }
 
@@ -619,16 +535,7 @@ useEventListener(window, 'keydown', (event: KeyboardEvent) => {
 	color: var(--g-warn, var(--g-accent));
 }
 
-/* ------------------------------------------------------------------ opening, and the channel change */
-
-/* drawn inverted over whatever is behind, like the old XOR outlines */
-.zoom-box {
-	border: 2px solid #fff;
-	box-sizing: border-box;
-	mix-blend-mode: difference;
-	pointer-events: none;
-	position: absolute;
-}
+/* ------------------------------------------------------------------ the channel change */
 
 .row.switching {
 	animation: channel-change 0.7s steps(1, end);

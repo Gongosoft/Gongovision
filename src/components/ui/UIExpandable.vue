@@ -1,18 +1,57 @@
 <script setup lang="ts">
+import { animate } from 'animejs';
+import { onBeforeUnmount, ref, useTemplateRef } from 'vue';
+import { get, usePreferredReducedMotion } from '@vueuse/core';
+import type { JSAnimation } from 'animejs';
+
 /** The row at the bottom of a card that opens a list. */
 const { open = false } = defineProps<{
 	/** null for nothing to open, which leaves the space empty so the card is as tall as its neighbours */
 	label: string | null;
 	open?: boolean;
 }>();
+
+const motion = usePreferredReducedMotion();
+const details = useTemplateRef<HTMLDetailsElement>('details');
+const body = useTemplateRef<HTMLElement>('body');
+/** still open, but on its way out */
+const closing = ref(false);
+let sliding: JSAnimation | null = null;
+
+/** Slides the list instead of the browser's jump. A click halfway turns it around. */
+function toggle(event: MouseEvent): void {
+	const element = get(details);
+	const list = get(body);
+	if (!element || !list || get(motion) === 'reduce') {
+		return;
+	}
+	event.preventDefault();
+	closing.value = element.open && !get(closing);
+	const from = element.open ? list.offsetHeight : 0;
+	sliding?.revert();
+	element.open = true;
+	sliding = animate(list, {
+		height: [`${from}px`, `${get(closing) ? 0 : list.offsetHeight}px`],
+		duration: 200,
+		ease: 'outQuart',
+		onComplete: () => {
+			element.open = !get(closing);
+			closing.value = false;
+			sliding?.revert();
+			sliding = null;
+		}
+	});
+}
+
+onBeforeUnmount(() => sliding?.revert());
 </script>
 
 <template>
 	<div v-if="label === null" class="ui-expandable space" />
 	<!-- <details> gives the toggle and the keyboard/AT behaviour for free. -->
-	<details v-else class="ui-expandable hue" :open="open">
-		<summary class="row">{{ label }}</summary>
-		<slot />
+	<details v-else ref="details" class="ui-expandable hue" :class="{ closing }" :open="open">
+		<summary class="row" @click="toggle">{{ label }}</summary>
+		<div ref="body" class="body"><slot /></div>
 	</details>
 </template>
 
@@ -26,6 +65,10 @@ const { open = false } = defineProps<{
 	padding: 0.35rem 0.75rem 0.45rem;
 	text-overflow: ellipsis;
 	white-space: nowrap;
+}
+
+.body {
+	overflow: hidden;
 }
 
 .space {
@@ -51,7 +94,7 @@ summary {
 		content: '+ ';
 	}
 
-	[open] > &::before {
+	[open]:not(.closing) > &::before {
 		content: '- ';
 	}
 

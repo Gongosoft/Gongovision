@@ -2,7 +2,7 @@
 import VS from '@/lib/shadertext/shaders/vertex.glsl';
 import SPLIT_FS from '@/lib/shadertext/shaders/split.frag';
 import LIQUID_FS from '@/lib/shadertext/shaders/liquid.frag';
-import { get } from '@vueuse/core';
+import { get, useRafFn } from '@vueuse/core';
 import { onMounted, onUnmounted, useTemplateRef, watch } from 'vue';
 import { createProgram, finishProgram } from '@/lib/shadertext/gl.ts';
 import type { GLProgram } from '@/types/shadertext.d.ts';
@@ -48,7 +48,6 @@ let gl: WebGL2RenderingContext | null = null;
 let program: GLProgram | null = null;
 let vao: WebGLVertexArrayObject | null = null;
 let texture: WebGLTexture | null = null;
-let frame = 0;
 let start = 0;
 let paints = 0;
 
@@ -128,8 +127,7 @@ async function paintText(): Promise<void> {
 	gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, source);
 }
 
-function draw(now: number): void {
-	frame = requestAnimationFrame(draw);
+function draw({ timestamp }: { timestamp: number }): void {
 	const element = get(canvas);
 	if (!gl || !program || !element || !element.width) {
 		return;
@@ -144,12 +142,14 @@ function draw(now: number): void {
 	gl.bindTexture(gl.TEXTURE_2D, texture);
 	gl.uniform1i(program.u.uText ?? null, 0);
 	gl.uniform2f(program.u.uResolution ?? null, element.width, element.height);
-	gl.uniform1f(program.u.uTime ?? null, (now - start) / 1000);
+	gl.uniform1f(program.u.uTime ?? null, (timestamp - start) / 1000);
 	for (const [name, value] of Object.entries({ ...EFFECTS[effect].defaults, ...uniforms })) {
 		gl.uniform1f(program.u[name] ?? null, value);
 	}
 	gl.drawArrays(gl.TRIANGLES, 0, 3);
 }
+
+const { resume: startDrawing } = useRafFn(draw, { immediate: false });
 
 onMounted(async () => {
 	const element = get(canvas);
@@ -169,12 +169,14 @@ onMounted(async () => {
 	gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
 
 	await paintText();
-	start = performance.now();
-	frame = requestAnimationFrame(draw);
+	// null when it was unmounted meanwhile
+	if (get(canvas)) {
+		start = performance.now();
+		startDrawing();
+	}
 });
 
 onUnmounted(() => {
-	cancelAnimationFrame(frame);
 	if (gl) {
 		gl.deleteTexture(texture);
 		gl.deleteVertexArray(vao);

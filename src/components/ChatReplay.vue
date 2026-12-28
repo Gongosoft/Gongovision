@@ -169,7 +169,7 @@ watch(
 	}
 
 	& .chat-sep {
-		white-space: pre;
+		white-space: pre-wrap;
 	}
 
 	& .chat-emote {

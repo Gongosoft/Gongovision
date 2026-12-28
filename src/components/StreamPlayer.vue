@@ -10,6 +10,7 @@ import { useStreamInfo } from '@/composables/useStreamInfo.ts';
 import { useClipRecorder } from '@/composables/useClipRecorder.ts';
 import { useMediaSession } from '@/composables/useMediaSession.ts';
 import { useStreamSource } from '@/composables/useStreamSource.ts';
+import { useStreamRecovery } from '@/composables/useStreamRecovery.ts';
 import { useWatchingStream } from '@/composables/useWatchingStream.ts';
 import { usePlaybackMetrics } from '@/composables/usePlaybackMetrics.ts';
 import { SLEEP_TIMERS, useSleepTimer } from '@/composables/useSleepTimer.ts';
@@ -35,6 +36,7 @@ const clipRecorder = useClipRecorder();
 const clipLabel = computed(() => (get(clipRecorder.saving) ? 'Saving clip...' : 'Clip'));
 
 useWatchingStream(stream);
+useStreamRecovery(stream);
 
 const guide = useSchedule({ media: stream, open: guideOpen });
 

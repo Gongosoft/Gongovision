@@ -17,6 +17,7 @@ import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
 import android.view.WindowManager
 import android.widget.FrameLayout
+import android.widget.ImageView
 import android.widget.LinearLayout
 import androidx.activity.ComponentActivity
 import androidx.activity.addCallback
@@ -62,6 +63,7 @@ class MainActivity : ComponentActivity() {
 	private lateinit var root: LinearLayout
 	private lateinit var video: FrameLayout
 	private lateinit var playerView: PlayerView
+	private lateinit var offlineArt: ImageView
 	private lateinit var controls: PlayerControls
 	private lateinit var castBar: CastBar
 	private lateinit var chatView: ChatView
@@ -152,9 +154,16 @@ class MainActivity : ComponentActivity() {
 			// PiP animates out of wherever the picture is
 			videoSurfaceView?.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> updatePip() }
 		}
+		offlineArt = ImageView(this).apply {
+			setImageResource(R.drawable.offline)
+			contentDescription = getString(R.string.offline)
+			// see-through in places, and the last frame may still be behind it
+			setBackgroundColor(Color.BLACK)
+		}
 		controls = PlayerControls(this, ::showSettings, ::reload, ::showVolume, ::showCasting) { setFullscreen(!fullscreen) }
 		video = FrameLayout(this).apply {
 			addView(playerView, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
+			addView(offlineArt, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
 			addView(controls, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
 		}
 		castBar = CastBar(this, ::showVolume, ::showSettings, casting::end)
@@ -430,7 +439,10 @@ class MainActivity : ComponentActivity() {
 	private fun updateOverlay() {
 		val pip = isInPictureInPictureMode
 		val nothingOn = status?.online != true && controller?.isPlaying != true
+		val offline = nothingOn && loaded && status != null
+		offlineArt.isVisible = offline
 		controls.isVisible = !pip
+		controls.messageHidden = offline
 		controls.message = when {
 			!nothingOn -> null
 			!loaded -> getString(R.string.connecting)

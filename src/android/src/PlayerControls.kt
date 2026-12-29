@@ -85,6 +85,13 @@ class PlayerControls(
 			update()
 		}
 
+	/** when the picture behind the controls already says it */
+	var messageHidden = false
+		set(value) {
+			field = value
+			update()
+		}
+
 	/** whether there's something to cast to */
 	var canCast = false
 		set(value) {
@@ -215,7 +222,7 @@ class PlayerControls(
 		val wanted = player?.playWhenReady == true
 		val waiting = wanted && player?.playbackState != Player.STATE_READY
 		problem.text = message
-		problem.isVisible = message != null
+		problem.isVisible = message != null && !messageHidden
 		info.isVisible = message == null
 		spinner.isVisible = message == null && waiting
 		play.isVisible = message == null && !waiting

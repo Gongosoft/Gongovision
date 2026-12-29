@@ -6,6 +6,7 @@ import android.content.Intent
 import android.os.Looper
 import android.view.View
 import android.view.ViewGroup
+import android.widget.ImageView
 import android.widget.TextView
 import androidx.media3.common.DeviceInfo
 import androidx.media3.common.ForwardingPlayer
@@ -43,6 +44,7 @@ import org.robolectric.android.controller.ActivityController
 import org.robolectric.android.controller.ServiceController
 import org.robolectric.annotation.Config
 import org.robolectric.shadows.ShadowDialog
+import org.robolectric.util.ReflectionHelpers
 
 /** runs the whole app on a simulated Android without a network, so it doesn't matter whether the stream is live */
 @RunWith(RobolectricTestRunner::class)
@@ -94,6 +96,19 @@ class MainActivityTest {
 		activity.pause().stop().start().resume()
 		waitForText("Can't reach the stream")
 		waitForText("Connecting...")
+	}
+
+	@Test
+	@Config(sdk = [26, 35])
+	fun `shows the offline art instead of saying so`() {
+		waitForText("Can't reach the stream")
+		val art = views().first { it is ImageView && it.contentDescription == "Stream is offline" } as ImageView
+		assertFalse(art.isShown)
+
+		ReflectionHelpers.setField(activity.get(), "status", StreamStatus(online = false, viewers = 0, startedAt = null))
+		ReflectionHelpers.callInstanceMethod<Unit>(activity.get(), "updateOverlay")
+		assertTrue(art.isShown)
+		assertFalse(views().any { it is TextView && it.isShown && it.text.toString() == "Stream is offline" })
 	}
 
 	@Test

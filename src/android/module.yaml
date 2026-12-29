@@ -20,8 +20,8 @@ settings:
     applicationId: tv.gongo.app
     compileSdk: 37
     minSdk: 26
-    versionCode: 8
-    versionName: 1.0.0
+    versionCode: 9
+    versionName: 1.1.0
     buildToolsVersion: 36.0.0
     signing: enabled
 

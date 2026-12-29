@@ -32,9 +32,9 @@ import { setTimeout as sleep } from 'node:timers/promises';
 import { basename, dirname, extname, join, relative } from 'node:path';
 import { mkdir, mkdtemp, readFile, rm, rmdir, writeFile } from 'node:fs/promises';
 import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
-import { aliasesOf, folderSlug, parseCollection, parseFolder, parseNFO } from '@/lib/vods/jellyfin.ts';
 import { guideURL, mergeEpisodes, parseEpisodeNFO, parseEpisodeRange, parseGuide } from '@/lib/vods/episodes.ts';
-import type { NFO } from '@/lib/vods/jellyfin.ts';
+import { aliasesOf, folderSlug, nfoFromLibrary, parseCollection, parseFolder, parseNFO } from '@/lib/vods/jellyfin.ts';
+import type { LibraryRow, NFO } from '@/lib/vods/jellyfin.ts';
 import type { Episode, EpisodeRange } from '@/lib/vods/episodes.ts';
 import type { EpisodeTrickplay, Trickplay } from '@/types/program.d.ts';
 
@@ -142,6 +142,24 @@ function fingerprint(files: string[]): string {
 
 // ------------------------------------------------------------------ the collection
 
+// immutable, as Jellyfin may be running and this must never lock its database
+const db = new DatabaseSync(new URL(`file://${LIBRARY_DB}?immutable=1`), { readOnly: true });
+
+/** not everything has a .nfo file, but Jellyfin's database has the same */
+function loadNFO(file: string | undefined, containerPath: string): NFO {
+	if (file) {
+		return parseNFO(readFileSync(file, 'utf8'));
+	}
+	const row = db
+		.prepare(
+			`SELECT b.Type, b.Name, b.OriginalTitle, b.ProductionYear, b.Overview, b.RunTimeTicks, b.Genres, b.Tags,
+			 (SELECT Path FROM BaseItemImageInfos WHERE ItemId = b.Id AND ImageType = 0) AS Poster
+			 FROM BaseItems b WHERE b.Path = ?`
+		)
+		.get(containerPath) as LibraryRow | undefined;
+	return row ? nfoFromLibrary(row) : parseNFO('<movie></movie>');
+}
+
 function loadItem(containerPath: string): Item | null {
 	const path = hostPath(containerPath);
 	if (!existsSync(path)) {
@@ -153,7 +171,7 @@ function loadItem(containerPath: string): Item | null {
 	const nfoFile = (
 		series ? [join(path, 'tvshow.nfo')] : [`${path.slice(0, -extname(path).length)}.nfo`, join(folder, 'movie.nfo')]
 	).find((file) => existsSync(file));
-	const nfo = parseNFO(nfoFile ? readFileSync(nfoFile, 'utf8') : '<movie></movie>');
+	const nfo = loadNFO(nfoFile, containerPath);
 
 	const art: Item['art'] = [];
 	// Jellyfin keeps an item's images together, and the NFO only names some of them.
@@ -232,7 +250,7 @@ interface TrickplayInfo {
 }
 
 /** Trickplay sheets for a video, and how to read them, which only Jellyfin's database says. */
-function findTrickplay(db: DatabaseSync, video: string): { files: string[]; info: TrickplayInfo } | null {
+function findTrickplay(video: string): { files: string[]; info: TrickplayInfo } | null {
 	const dir = `${video.slice(0, -extname(video).length)}.trickplay`;
 	if (!existsSync(dir)) {
 		return null;
@@ -430,7 +448,6 @@ const TRICKPLAY_BATCH = 60;
 
 async function syncEpisodeTrickplay(
 	bucket: R2Bucket,
-	db: DatabaseSync,
 	series: Series[],
 	stored: StoredTrickplay[],
 	dir: string
@@ -443,7 +460,7 @@ async function syncEpisodeTrickplay(
 
 	for (const { item, files } of series) {
 		for (const { path, range } of files) {
-			const found = findTrickplay(db, path);
+			const found = findTrickplay(path);
 			const folder = episodeCode(range.season, range.first);
 			// two versions of an episode: the first one counts
 			if (!found || seen.has(`${item.slug}/${folder}`)) {
@@ -632,8 +649,6 @@ try {
 		await wrangler('ai-search', 'jobs', 'create', 'gongo-programs');
 		console.log('AI Search is re-indexing the library');
 
-		// immutable: Jellyfin may be running, and this must never touch or lock its database
-		const db = new DatabaseSync(new URL(`file://${LIBRARY_DB}?immutable=1`), { readOnly: true });
 		// the R2 binding is remote in development too, so this is the production bucket
 		const { env, dispose } = await getPlatformProxy<Env>();
 		try {
@@ -642,7 +657,7 @@ try {
 				items.map(async (item) => {
 					const { slug } = item;
 					// a series has them per episode instead
-					const found = item.nfo.kind === 'Series' ? null : findTrickplay(db, item.path);
+					const found = item.nfo.kind === 'Series' ? null : findTrickplay(item.path);
 					const previous = trickplay.get(slug);
 					if (!found) {
 						if (previous) {
@@ -675,9 +690,8 @@ try {
 			);
 			writeJSON(TRICKPLAY_FILE, trickplay);
 			console.log(`${uploaded} trickplay previews uploaded, ${trickplay.size} in total`);
-			await syncEpisodeTrickplay(env.R2, db, series, stored, temp);
+			await syncEpisodeTrickplay(env.R2, series, stored, temp);
 		} finally {
-			db.close();
 			await dispose();
 		}
 	}

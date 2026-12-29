@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vite-plus/test';
-import { aliasesOf, folderSlug, parseCollection, parseNFO } from '@/lib/vods/jellyfin.ts';
+import { aliasesOf, folderSlug, nfoFromLibrary, parseCollection, parseNFO } from '@/lib/vods/jellyfin.ts';
 
 const collectionXML = (paths: string[]): string =>
 	`\uFEFF<?xml version="1.0"?><Item><CollectionItems>${paths
@@ -58,5 +58,33 @@ describe('aliasesOf', () => {
 		expect(aliasesOf('X-Play', ['Xplay', 'X Play (2003)', null, 'Extended Play', 'Extended Play!'])).toEqual([
 			'Extended Play'
 		]);
+	});
+});
+
+describe('nfoFromLibrary', () => {
+	it('stands in for a missing .nfo', () => {
+		expect(
+			nfoFromLibrary({
+				Type: 'MediaBrowser.Controller.Entities.Movies.Movie',
+				Name: 'Televoid',
+				OriginalTitle: 'Televoid',
+				ProductionYear: 1997,
+				Overview: 'There never seems to be<br>anything good on',
+				RunTimeTicks: 34_794_430_000,
+				Genres: 'Animation|Sci-Fi',
+				Tags: 'gongo|cgi',
+				Poster: '/config/metadata/library/f9/poster.jpg'
+			})
+		).toEqual({
+			kind: 'Cinemas',
+			title: 'Televoid',
+			originalTitle: 'Televoid',
+			year: 1997,
+			plot: 'There never seems to be\nanything good on',
+			runtimeMin: 58,
+			genres: ['Animation', 'Science Fiction'],
+			keywords: ['cgi'],
+			poster: '/config/metadata/library/f9/poster.jpg'
+		});
 	});
 });

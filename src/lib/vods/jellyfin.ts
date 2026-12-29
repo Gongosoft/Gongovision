@@ -93,6 +93,21 @@ function integer(value: unknown): number | null {
 	return parsed > 0 ? parsed : null;
 }
 
+/** scraped descriptions can have markup in them */
+function cleanPlot(plot: string | null): string | null {
+	return (
+		plot
+			?.replace(/<br\s*\/?>/gi, '\n')
+			.replace(/<[^>]+>/g, '')
+			.trim() || null
+	);
+}
+
+const cleanGenres = (genres: string[]): string[] => [
+	...new Set(genres.flatMap((genre) => GENRES[genre.toLowerCase()] ?? genre))
+];
+const cleanTags = (tags: string[]): string[] => tags.filter((tag) => !LIBRARY_TAGS.has(tag.toLowerCase()));
+
 export function parseNFO(xml: string): NFO {
 	const [name, root] = Object.entries(
 		parser.parse(xml.replace(/^\uFEFF/, '')) as Record<string, Record<string, unknown>>
@@ -103,16 +118,44 @@ export function parseNFO(xml: string): NFO {
 		title: text(root.title),
 		originalTitle: text(root.originaltitle),
 		year: integer(root.year),
-		// descriptions scraped from the web can have markup in them
-		plot:
-			text(root.plot)
-				?.replace(/<br\s*\/?>/gi, '\n')
-				.replace(/<[^>]+>/g, '')
-				.trim() || null,
+		plot: cleanPlot(text(root.plot)),
 		runtimeMin: integer(root.runtime),
-		genres: [...new Set(texts(root.genre).flatMap((genre) => GENRES[genre.toLowerCase()] ?? genre))],
-		keywords: texts(root.tag).filter((tag) => !LIBRARY_TAGS.has(tag.toLowerCase())),
+		genres: cleanGenres(texts(root.genre)),
+		keywords: cleanTags(texts(root.tag)),
 		poster: text(art.poster)
+	};
+}
+
+/** used columns of `BaseItems` in Jellyfin's database */
+export interface LibraryRow {
+	Type: string;
+	Name: string | null;
+	OriginalTitle: string | null;
+	ProductionYear: number | null;
+	Overview: string | null;
+	RunTimeTicks: number | null;
+	/** separated by `|`, like `Tags` */
+	Genres: string | null;
+	Tags: string | null;
+	/** from `BaseItemImageInfos` */
+	Poster: string | null;
+}
+
+const TICKS_PER_MINUTE = 600_000_000;
+
+/** for videos without a .nfo file */
+export function nfoFromLibrary(row: LibraryRow): NFO {
+	const type = row.Type.split('.').at(-1)?.toLowerCase() ?? '';
+	return {
+		kind: type === 'series' ? 'Series' : (KINDS[type] ?? 'Cinemas'),
+		title: row.Name,
+		originalTitle: row.OriginalTitle,
+		year: row.ProductionYear,
+		plot: cleanPlot(row.Overview),
+		runtimeMin: row.RunTimeTicks ? Math.round(row.RunTimeTicks / TICKS_PER_MINUTE) : null,
+		genres: cleanGenres(texts(row.Genres?.split('|'))),
+		keywords: cleanTags(texts(row.Tags?.split('|'))),
+		poster: row.Poster
 	};
 }
 

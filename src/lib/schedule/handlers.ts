@@ -1,3 +1,4 @@
+import { toXmltv } from '@/lib/schedule/xmltv.ts';
 import { scheduleFeedSchema } from '@/lib/schedule/schema.ts';
 import type { ScheduleResponse, StoredSchedule } from '@/types/schedule.d.ts';
 
@@ -133,9 +134,23 @@ export function toScheduleResponse(stored: StoredSchedule | undefined, now: numb
 	return { ...feed, feed: { state: age > STALE_AFTER_MS ? 'stale' : 'ok', updated_at } };
 }
 
+function isRead({ method }: Request): boolean {
+	return method === 'GET' || method === 'HEAD';
+}
+
+/** `GET /stream/xmltv` for IPTV apps */
+export function handleXmltv(request: Request, stored: StoredSchedule | undefined, now: number): Response {
+	if (!isRead(request)) {
+		return reply(405, null, { Allow: 'GET, HEAD' });
+	}
+	return new Response(toXmltv(toScheduleResponse(stored, now), now), {
+		headers: { 'Content-Type': 'application/xml; charset=utf-8', 'Cache-Control': READ_CACHE_CONTROL }
+	});
+}
+
 /** `GET /stream/schedule` for viewers */
 export function handleRead(request: Request, stored: StoredSchedule | undefined, now: number): Response {
-	if (request.method !== 'GET' && request.method !== 'HEAD') {
+	if (!isRead(request)) {
 		return reply(405, null, { Allow: 'GET, HEAD' });
 	}
 	return Response.json(toScheduleResponse(stored, now), {

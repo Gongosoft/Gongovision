@@ -1,6 +1,5 @@
 import { env } from 'cloudflare:workers';
 import { writeM3U } from '@iptv/playlist';
-import { getXMLTV } from '@/server/xmltv.ts';
 import { clientKey } from '@/lib/clientKey.ts';
 import { handleB2Request } from '@/server/b2.ts';
 import { handleStreamRssRequest } from '@/server/rss.ts';
@@ -71,8 +70,8 @@ export default {
 			return env.CALLOFTHEGONGO.getByName('singleton').fetch(request);
 		}
 
-		// GET is cached for 10 s by Workers Cache ([cache] in wrangler.toml); the push is a POST, never cached
-		if (pathname === '/stream/schedule' || pathname === '/stream/schedule/push') {
+		// GETs are cached for 10 s by Workers Cache ([cache] in wrangler.toml); the push is a POST, never cached
+		if (pathname === '/stream/schedule' || pathname === '/stream/schedule/push' || pathname === '/stream/xmltv') {
 			return env.SCHEDULE.getByName('singleton').fetch(request);
 		}
 
@@ -127,14 +126,6 @@ export default {
 			}
 			case '/stream/rss': {
 				return handleStreamRssRequest(request);
-			}
-			case '/stream/xmltv': {
-				return new Response(getXMLTV(), {
-					headers: {
-						'Content-Type': 'application/xml; charset=utf-8',
-						'Cache-Control': 'public, max-age=86400'
-					}
-				});
 			}
 			default: {
 				break;

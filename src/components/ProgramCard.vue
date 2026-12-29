@@ -49,6 +49,7 @@ const to = computed(() => ({ query: { ...route.query, show: entry.program.slug }
 		as="article"
 		interactive
 		class="program-card"
+		:data-show="entry.program.slug"
 		:style="{ '--placeholder-hue': programHue(entry.program.slug) }">
 		<RouterLink :to="to" class="card-link">
 			<div class="art" :class="view">

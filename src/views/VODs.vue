@@ -25,8 +25,8 @@ import { formatBytes } from '@/utils/format.ts';
 import { useRoute, useRouter } from 'vue-router';
 import { prefetchClips } from '@/composables/useClips.ts';
 import { useScrollMemory } from '@/composables/useScrollMemory.ts';
-import { computed, onMounted, shallowRef, useTemplateRef, watch, watchEffect } from 'vue';
 import { get, onKeyStroke, useElementSize, useLocalStorage, useMediaQuery } from '@vueuse/core';
+import { computed, nextTick, onMounted, shallowRef, useTemplateRef, watch, watchEffect } from 'vue';
 import { SHOW_SORTS, SORT_ORDERS, STREAM_SORTS, useVODLibrary } from '@/composables/useVODLibrary.ts';
 import type { ProgramEntry, ShowSort, StreamEntry, StreamSort } from '@/composables/useVODLibrary.ts';
 
@@ -311,6 +311,24 @@ watch(
 	() => get(scroller)?.scrollTo({ top: 0, behavior: 'instant' })
 );
 
+function openCard(): Element | null | undefined {
+	return get(scroller)?.querySelector(`[data-show="${get(drawnEntry)?.program.slug}"] a`);
+}
+
+/** opens the next or previous show in the grid */
+async function stepShow(by: -1 | 1): Promise<void> {
+	const listedShows = [...get(shows), ...get(relatedShows)];
+	const index = listedShows.findIndex(({ program }) => program.slug === get(showSlug));
+	const next = index === -1 || get(tab) !== 'shows' ? undefined : listedShows[index + by];
+	if (!next) {
+		return;
+	}
+	showSlug.value = next.program.slug;
+	episode.value = '';
+	await nextTick();
+	openCard()?.scrollIntoView({ block: 'nearest', behavior: 'instant' });
+}
+
 /** The panel sits above the results, so opening it from further down has to go back up to it. */
 function toggleFilters(): void {
 	filtersOpen.value = !get(filtersOpen);
@@ -491,12 +509,13 @@ useHead({
 
 	<ProgramDetail
 		v-if="drawnEntry"
-		:key="drawnEntry.program.slug"
 		v-model:episode="episode"
 		:open="openEntry !== null"
 		:entry="drawnEntry"
+		:origin="openCard"
 		:selected-tags="selectedTags"
 		@close="closeShow"
+		@step="stepShow"
 		@browse-tag="browseTag" />
 </template>
 

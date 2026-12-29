@@ -3,18 +3,29 @@ import UIButton from '@/components/ui/UIButton.vue';
 import UIDialog from '@/components/ui/UIDialog.vue';
 import ProgramPreview from '@/components/ProgramPreview.vue';
 import ProgramEpisodes from '@/components/ProgramEpisodes.vue';
-import { get } from '@vueuse/core';
 import { RouterLink } from 'vue-router';
 import { computed, useTemplateRef, watch } from 'vue';
 import { programTrickplay } from '@/utils/trickplay.ts';
 import { vodPath, vodTitle } from '@/utils/vodLinks.ts';
 import { programImages } from '@/utils/programImages.ts';
+import { get, onKeyStroke, useSwipe } from '@vueuse/core';
 import { useEpisodes } from '@/composables/useEpisodes.ts';
 import { formatDuration, formatTimestamp } from '@/utils/format.ts';
 import type { ProgramEntry } from '@/composables/useVODLibrary.ts';
 
-const { entry, selectedTags, open } = defineProps<{ entry: ProgramEntry; selectedTags: string[]; open: boolean }>();
-const emit = defineEmits<{ close: []; browseTag: [name: string] }>();
+const {
+	entry,
+	selectedTags,
+	open,
+	origin = undefined
+} = defineProps<{
+	entry: ProgramEntry;
+	selectedTags: string[];
+	open: boolean;
+	/** the show's card */
+	origin?: () => Element | null | undefined;
+}>();
+const emit = defineEmits<{ close: []; browseTag: [name: string]; step: [by: -1 | 1] }>();
 
 /** the selected episode's code, empty for the show itself */
 const episodeCode = defineModel<string>('episode', { default: '' });
@@ -75,10 +86,45 @@ const screenTime = computed(() => get(appearances).reduce((sum, { startS, endS }
 // Episodes are picked from below the picture they change.
 const top = useTemplateRef<HTMLElement>('top');
 watch(episodeCode, () => get(top)?.scrollIntoView({ block: 'start', behavior: 'smooth' }));
+watch(
+	() => entry.program.slug,
+	() => get(top)?.scrollIntoView({ block: 'start', behavior: 'instant' }),
+	{ flush: 'post' }
+);
+
+onKeyStroke(['ArrowLeft', 'ArrowRight'], (event) => {
+	const modified = event.ctrlKey || event.metaKey || event.altKey || event.shiftKey;
+	// these use the arrows themselves
+	if (!open || modified || (event.target as Element | null)?.closest('input, select')) {
+		return;
+	}
+	event.preventDefault();
+	emit('step', event.key === 'ArrowLeft' ? -1 : 1);
+});
+
+const dialog = useTemplateRef<InstanceType<typeof UIDialog>>('dialog');
+useSwipe(() => get(dialog)?.$el, {
+	onSwipeEnd: ({ target }, direction) => {
+		// swiping over the picture looks through the video
+		if (!open || (target as Element | null)?.closest('.scrubbable')) {
+			return;
+		}
+		if (direction === 'left' || direction === 'right') {
+			emit('step', direction === 'right' ? -1 : 1);
+		}
+	}
+});
 </script>
 
 <template>
-	<UIDialog :open="open" :wide="pictured" :title="entry.program.title" @update:open="emit('close')">
+	<UIDialog
+		ref="dialog"
+		class="program-detail"
+		:open="open"
+		:origin="origin"
+		:wide="pictured"
+		:title="entry.program.title"
+		@update:open="emit('close')">
 		<div ref="top" class="top" :class="{ plain: !pictured }">
 			<ProgramPreview
 				v-if="pictured"
@@ -155,6 +201,12 @@ watch(episodeCode, () => get(top)?.scrollIntoView({ block: 'start', behavior: 's
 </template>
 
 <style scoped>
+/* swiping sideways changes the show, instead of going back in history */
+.program-detail,
+.program-detail :deep(*) {
+	touch-action: pan-y pinch-zoom;
+}
+
 /* the picture gets most of the window: the wider it is, the finer it scrubs */
 .top {
 	align-items: start;

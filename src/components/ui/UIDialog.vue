@@ -6,8 +6,14 @@ import { useGrow } from '@/composables/useGrow.ts';
 import { nextTick, onBeforeUnmount, onMounted, ref, useTemplateRef, watch } from 'vue';
 
 /** A modal window. Escape, the close button and a click beside it all close it. */
-const { wide = false, full = false } = defineProps<{
+const {
+	origin = undefined,
+	wide = false,
+	full = false
+} = defineProps<{
 	title: string;
+	/** what it grows out of and shrinks into, instead of whatever opened it */
+	origin?: () => Element | null | undefined;
 	wide?: boolean;
 	/** fills the screen */
 	full?: boolean;
@@ -25,7 +31,7 @@ let opener: Element | null = null;
 const { grow } = useGrow({
 	panel,
 	backdrop: dialog,
-	source: () => opener,
+	source: () => origin?.() ?? opener,
 	onDone: () => {
 		if (!open.value) {
 			dialog.value?.close();

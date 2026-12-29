@@ -100,7 +100,13 @@ const blotterScale = computed(() => {
 		<template v-if="video">
 			<Background v-if="offline" contained />
 			<div v-else id="diamond-video">
-				<hlsjs-video ref="stream" :src="src" :muted.prop="muted" stream-type="live" playsinline />
+				<hlsjs-video
+					ref="stream"
+					:src="src"
+					:muted.prop="muted"
+					:volume.prop="0.42"
+					stream-type="live"
+					playsinline />
 			</div>
 		</template>
 

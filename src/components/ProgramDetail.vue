@@ -213,11 +213,11 @@ watch(episodeCode, () => get(top)?.scrollIntoView({ block: 'start', behavior: 's
 }
 
 .logo {
-	align-self: flex-start;
+	align-self: center;
 	filter: drop-shadow(0 0 1px rgb(255 255 255 / 0.5));
-	max-height: 4rem;
-	max-width: min(18rem, 100%);
+	max-height: 9rem;
 	object-fit: contain;
+	width: min(24rem, 100%);
 }
 
 .meta {

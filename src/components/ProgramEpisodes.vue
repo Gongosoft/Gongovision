@@ -13,7 +13,7 @@ const { episodes, plays } = defineProps<{
 /** the selected episode's code */
 const selected = defineModel<string>({ required: true });
 
-const seasonName = (season: number): string => (season === 0 ? 'specials' : `season ${season}`);
+const seasonName = (season: number): string => (season === 0 ? 'Specials' : `Season ${season}`);
 const seasonKey = (season: number): string => `s${season}`;
 
 /** specials last */

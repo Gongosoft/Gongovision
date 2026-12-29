@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import UICross from '@/components/ui/UICross.vue';
 import osmoBased from '@/assets/images/emotes/7tv/osmoBased.avif';
 import { useGrow } from '@/composables/useGrow.ts';
 import { computed, nextTick, ref, useTemplateRef, watch } from 'vue';
@@ -260,7 +261,9 @@ useEventListener(window, 'keydown', (event: KeyboardEvent) => {
 				<time class="clock" :datetime="clock.toInstant().toString()" :title="clock.timeZoneId">
 					{{ clock.toLocaleString(undefined, TIME) }}<span v-if="zone" class="zone">&nbsp;{{ zone }}</span>
 				</time>
-				<button type="button" class="close" aria-label="Close guide" title="Close (G)" @click="close">✕</button>
+				<button type="button" class="close" aria-label="Close guide" title="Close (G)" @click="close">
+					<UICross />
+				</button>
 			</header>
 			<ol ref="list" class="rows" @scroll.passive="onListScroll">
 				<li
@@ -421,9 +424,7 @@ useEventListener(window, 'keydown', (event: KeyboardEvent) => {
 	border: 1px solid var(--g-line);
 	color: inherit;
 	cursor: pointer;
-	font: inherit;
-	line-height: 1;
-	padding: 0.25em 0.45em;
+	padding: 5px;
 
 	&:hover,
 	&:focus-visible {
@@ -675,7 +676,10 @@ useEventListener(window, 'keydown', (event: KeyboardEvent) => {
 		border-color: var(--c-acc1);
 		box-shadow: inset 0 0 12px color-mix(in srgb, var(--c-acc1) 13%, transparent);
 		color: var(--c-acc1);
-		text-shadow: 0 0 8px color-mix(in srgb, var(--c-acc1) 60%, transparent);
+
+		& .ui-cross {
+			filter: drop-shadow(0 0 4px color-mix(in srgb, var(--c-acc1) 60%, transparent));
+		}
 
 		&:hover,
 		&:focus-visible {
@@ -825,8 +829,7 @@ useEventListener(window, 'keydown', (event: KeyboardEvent) => {
 
 	& .close {
 		border: 0;
-		padding: 0.15em 0.3em;
-		text-shadow: inherit;
+		padding: 3px;
 
 		&:hover,
 		&:focus-visible {
